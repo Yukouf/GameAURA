@@ -1,42 +1,50 @@
 # GameAURA
 
-Ton carnet de jeux vidéo : les jeux auxquels tu as joué, ton top 10, tes avis, tes trophées et une collection de cartes de personnages.
+<p align="center">
+  <a href="README.md">English</a> &bull;
+  <a href="README_fr.md">Français</a>
+</p>
 
-Site en HTML, CSS et JavaScript, sans framework. Tout est enregistré dans le navigateur (localStorage) : pas de compte, rien n'est envoyé sur un serveur.
+Your video game journal: the games you've played, your top 10, your reviews, your trophies and a collection of character cards.
+
+Built with HTML, CSS and JavaScript, no framework. Everything is saved in the browser (localStorage): no account, nothing is sent to a server.
+
+The interface is in French.
 
 ![Top 10](captures/07-top.jpg)
 
-## Ce qu'on peut faire
+## What you can do
 
-- **Découvrir** : des jeux proposés selon tes consoles, à trier en glissant (joué, pas joué, à jouer). Les propositions s'adaptent à tes goûts.
-- **Top 10** : glisser les jaquettes pour changer l'ordre, ou les classer par duels. Animation différente pour les places 1, 2 et 3.
-- **Joués et À jouer** : 6 façons d'afficher sa collection (grille, mur, étagères, frise, consoles, ma collection), notes, critiques, journal de jeu.
-- **Cartes à collectionner** : une capsule gratuite par jour, 2 de plus en jouant. 6 raretés avec chacune sa matière, ses reflets et son ouverture. Probabilités affichées, doublons changés en fragments, vitrine sur le profil.
-- **Trophées, niveaux et cadres d'avatar**, défis du mois.
-- **Ton année** : un récapitulatif animé, exportable en vidéo ou en image.
-- **Import** : Steam (connexion officielle), Xbox, PlayStation, ou une simple liste de titres pour la Switch et le reste.
+- **Discover**: games suggested for your consoles, sorted by swiping (played, not played, want to play). Suggestions adapt to your tastes.
+- **Top 10**: drag covers to reorder, or rank them through head-to-head duels. Places 1, 2 and 3 each get their own animation.
+- **Played and To play**: 6 ways to display your collection (grid, wall, shelves, timeline, consoles, my collection), ratings, reviews and a game journal.
+- **Collectible cards**: one free capsule a day, up to 2 more by playing. 6 rarities, each with its own material, reflections and opening animation. Real odds are shown, duplicates turn into fragments, and a showcase sits on your profile.
+- **Trophies, levels and avatar frames**, plus monthly challenges.
+- **Your year**: an animated recap, exportable as a video or an image.
+- **Import**: Steam (official sign-in), Xbox, PlayStation, or a plain list of titles for Switch and everything else.
+- **Motion**: GSAP for page entrances, counters, scroll reveals and the capsule opening. Respects the reduced-motion setting.
 
-## Captures
+## Screenshots
 
 | | |
 |---|---|
-| ![Écran titre](captures/01-ecran-titre.jpg) | ![Intro](captures/02-intro.jpg) |
-| ![Inscription](captures/03-inscription.jpg) | ![Choix du style](captures/04-style.jpg) |
-| ![Choix des consoles](captures/05-consoles.jpg) | ![Découvrir](captures/06-decouvrir.jpg) |
-| ![Cartes](captures/08-cartes.jpg) | ![Ouverture d'une carte légendaire](captures/09-ouverture-legendaire.jpg) |
-| ![Album](captures/10-album.jpg) | ![Trophées](captures/11-trophees.jpg) |
-| ![Profil](captures/12-profil.jpg) | |
+| ![Title screen](captures/01-ecran-titre.jpg) | ![Intro](captures/02-intro.jpg) |
+| ![Sign-up](captures/03-inscription.jpg) | ![Choosing a style](captures/04-style.jpg) |
+| ![Choosing consoles](captures/05-consoles.jpg) | ![Discover](captures/06-decouvrir.jpg) |
+| ![Cards](captures/08-cartes.jpg) | ![Opening a legendary card](captures/09-ouverture-legendaire.jpg) |
+| ![Album](captures/10-album.jpg) | ![Trophies](captures/11-trophees.jpg) |
+| ![Profile](captures/12-profil.jpg) | |
 
-Sur téléphone :
+On a phone:
 
 <p>
-  <img src="captures/13-mobile-top.jpg" width="260" alt="Top sur mobile">
-  <img src="captures/14-mobile-decouvrir.jpg" width="260" alt="Découvrir sur mobile">
+  <img src="captures/13-mobile-top.jpg" width="260" alt="Top on mobile">
+  <img src="captures/14-mobile-decouvrir.jpg" width="260" alt="Discover on mobile">
 </p>
 
-## Lancer le site
+## Running the site
 
-Il faut Python 3. Le dossier doit s'appeler `jeux` (le serveur sert le dossier parent et le site est à l'adresse /jeux/).
+You need Python 3. The folder must be named `jeux` (the server serves its parent folder and the site lives at /jeux/).
 
 ```
 git clone https://github.com/Yukouf/GameAURA.git jeux
@@ -44,23 +52,27 @@ cd jeux
 python serve.py
 ```
 
-Puis ouvrir http://localhost:5500/jeux/
+Then open http://localhost:5500/jeux/
 
-Sans le serveur, le site marche aussi en ouvrant `index.html`, sauf l'import Steam, Xbox et PlayStation, qui a besoin du serveur pour interroger ces services.
+Without the server, the site also works by opening `index.html`, except the Steam, Xbox and PlayStation import, which needs the server to reach those services.
 
-La clé Steam saisie dans Connexions est gardée dans `.cles.json`, qui n'est jamais envoyé au navigateur ni sur GitHub.
+The Steam key entered in Connexions is kept in `.cles.json`, which is never sent to the browser or to GitHub.
 
-## Fichiers
+## Files
 
-- `index.html`, `style.css`, `app.js` : le site.
-- `catalogue.js` : jeux Steam pour la recherche.
-- `decouverte.js` : jeux proposés par console, avec jaquette et année.
-- `cartes.js` : les séries de cartes. Les portraits de personnages peuvent être ajoutés dans `img/cartes/`.
-- `consoles.js`, `genres.js` : consoles et genres.
-- `serve.py` : petit serveur local pour l'import des jeux.
+- `index.html`, `style.css`, `app.js`: the site.
+- `motion.js`: GSAP animations.
+- `catalogue.js`: Steam games for search.
+- `decouverte.js`: suggested games per console, with cover and year.
+- `cartes.js`: card series. Character portraits can be added in `img/cartes/`.
+- `consoles.js`, `genres.js`: consoles and genres.
+- `vendor/`: GSAP 3.15.1, ScrollTrigger and Fluid Orb.
+- `serve.py`: small local server for game import.
 
-## Crédits
+## Credits
 
-- Jaquettes : Steam et articles Wikipédia. Les jeux et leurs visuels appartiennent à leurs éditeurs.
-- Photos des consoles : Wikimedia Commons, auteurs et licences dans `consoles.js`.
-- Police : Instrument Sans, sous licence SIL Open Font License (`fonts/OFL.txt`).
+- Covers: Steam and Wikipedia articles. Games and their artwork belong to their publishers.
+- Console photos: Wikimedia Commons, authors and licenses in `consoles.js`.
+- Animations: [GSAP](https://gsap.com) by GreenSock, under its standard license.
+- Capsule sphere: adapted from the Fluid Orb component of [rare-ui](https://github.com/swamimalode07/rare-ui).
+- Font: Instrument Sans, under the SIL Open Font License (`fonts/OFL.txt`).
