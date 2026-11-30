@@ -1538,7 +1538,6 @@ body.intro-open { overflow: hidden; }
 .ann { position: fixed; z-index: 400; top: 84px; left: 50%; display: flex; align-items: center; gap: 14px; min-width: 300px; max-width: calc(100vw - 24px); padding: 14px 20px 14px 14px; border-radius: 18px; background: rgb(20 19 22 / .94); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); color: #f4f1f2; cursor: pointer;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--mc) 55%, transparent), 0 0 40px -8px var(--mc), 0 24px 50px rgb(0 0 0 / .6);
   transform: translate(-50%, -140%) scale(.9); opacity: 0; transition: transform .55s cubic-bezier(.2,.9,.25,1.15), opacity .3s; }
-.ann.on { transform: translate(-50%, 0) scale(1); opacity: 1; }
 .ann small { display: block; color: var(--mc); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .ann b { display: block; font-size: 18px; margin-top: 2px; }
 .ann span:not(.ann-lv):not(.ann-badge) { display: block; color: #a8a2a6; font-size: 13px; }
@@ -2462,3 +2461,15 @@ body.intro-open { overflow: hidden; }
 }
 
 .cc-gains li.ok span { color: var(--tx-3); text-decoration: line-through; }
+
+/* Capsule : sphère fluide WebGL */
+.cap-gl { position: relative; display: grid; place-items: center; border-radius: 50%; }
+.cap-gl.has-gl { box-shadow: 0 18px 44px rgb(0 0 0 / .55), 0 0 36px -6px var(--glow, var(--ac)); transition: box-shadow .35s; }
+.cc-cap.ready .cap-gl { animation: cap-float 3s ease-in-out infinite; }
+.cine-cap .cap-gl.has-gl { box-shadow: 0 24px 60px rgb(0 0 0 / .6), 0 0 60px -4px var(--glow); }
+
+/* Ouverture animée par GSAP : la carte ne tourne plus aussi en CSS */
+.cine.gsap .cine-card { transform: none; transition: opacity .25s, top .5s var(--ease); }
+.cine.gsap .cine-cap { animation: none; }
+.cine.gsap.burst .cine-cap { transition: none; transform: none; opacity: 1; }
+.cine.gsap.done .cine-cap { visibility: hidden; }

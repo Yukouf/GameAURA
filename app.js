@@ -516,6 +516,7 @@
       if (view === 'collection') { const c = colById(colId); document.title = `${c ? c.titre : 'Collection'} · GameAURA`; }
       SPECIAL[view](vv);
       vv.classList.toggle('enter', animateNext && !reduceMotion.matches);
+      if (window.GAMotion) GAMotion.vue(vv, view, animateNext);
       flashId = null; animateNext = false;
       if (quickId) { const c = coverOf(quickId); if (c) c.style.visibility = 'hidden'; }
       return;
@@ -586,6 +587,7 @@
         : emptyHtml(`Aucune critique${where}. Touche un jeu joué pour en écrire une.`);
     }
     v.classList.toggle('enter', animateNext && !reduceMotion.matches);
+    if (window.GAMotion) GAMotion.vue(v, view, animateNext);
     animateNext = false;
     flashId = null;
     if (view === 'top') setTimeout(maybeTour, 900);
@@ -3510,6 +3512,14 @@
   }
 
   const artCarte = c => steam(c.jeu);
+  // Capsule : sphère fluide WebGL (vendor/fluid-orb.js), couleur de l'accent ou de la rareté
+  const ORB_R = { commune: '#cfd5de', rare: '#4da3ff', epique: '#2fd39a', legendaire: '#f2b73a', mythique: '#ff4b3a', limitee: '#ffd36b' };
+  const accentHex = () => getComputedStyle(document.documentElement).getPropertyValue('--ac').trim() || '#ff5b35';
+  function monterOrbe(el, size, color) {
+    if (!el || !window.FluidOrb) return null;
+    el.classList.add('has-gl');
+    return window.FluidOrb(el, { size, color });
+  }
   // Portrait du personnage : déposer img/cartes/<serie>-<id>.webp et ajouter son nom dans CARTES_PORTRAITS (cartes.js)
   const PORTRAITS = new Set((window.CARTES_PORTRAITS || []).map(x => x.replace('-', ':')));
   // Cadrage différent pour chaque carte d'une même jaquette
@@ -3547,7 +3557,7 @@
     cine.className = 'cine';
     cine.dataset.r = c.r;
     cine.innerHTML = `<div class="cine-bg"></div>
-      <div class="cine-cap" aria-hidden="true"><span class="cap-orb"><i></i></span><span class="cap-ring"></span></div>
+      <div class="cine-cap" aria-hidden="true"><span class="cap-gl"></span><span class="cap-ring"></span></div>
       <div class="cine-card">${carteHTML(c, { tilt: true, cls: 'gc-big', sansNb: true })}</div>
       <div class="cine-txt" role="status"><span class="cine-rar">${r.nom}<small>${r.en}</small></span>
         <b>${esc(c.nom)}</b><p>${res.doublon ? `Déjà dans ta collection : +${res.frag} fragments` : 'Nouvelle carte ajoutée à ton album'}</p>
@@ -3556,15 +3566,17 @@
     document.body.appendChild(cine);
     document.body.classList.add('qr-open');
     const box = cine;
+    const orbe = monterOrbe(box.querySelector('.cine-cap .cap-gl'), 150, ORB_R.commune);
     const etapes = [];
     const at = (ms, fn) => etapes.push(setTimeout(() => { if (cine === box) fn(); }, reduceMotion.matches ? 0 : ms));
     requestAnimationFrame(() => box.classList.add('on'));
     // la lueur grimpe les raretés une par une jusqu'à la bonne : le suspense
     const montee = RARETES.slice(0, r.i + 1);
-    montee.forEach((m, k) => at(700 + k * 380, () => { box.style.setProperty('--glow', `var(--r-${m.id})`); box.classList.add('pulse'); setTimeout(() => box.classList.remove('pulse'), 200); play('tick', k); }));
+    montee.forEach((m, k) => at(700 + k * 380, () => { box.style.setProperty('--glow', `var(--r-${m.id})`); orbe && orbe.setColor(ORB_R[m.id]); if (window.GAMotion) GAMotion.capsulePalier(box.querySelector('.cine-cap'), k); else box.classList.add('pulse'); setTimeout(() => box.classList.remove('pulse'), 200); play('tick', k); }));
     const fin = 700 + montee.length * 380 + 250;
-    at(fin, () => { box.classList.add('burst'); play('glass', 6 + r.i * 2); });
-    at(fin + 260, () => { box.classList.add('reveal'); play(r.son); });
+    if (window.GAMotion) box.classList.add('gsap');
+    at(fin, () => { box.classList.add('burst'); if (window.GAMotion) GAMotion.capsuleEclat(box.querySelector('.cine-cap')); play('glass', 6 + r.i * 2); });
+    at(fin + 260, () => { box.classList.add('reveal'); if (window.GAMotion) GAMotion.carteRevelee(box, r.i); play(r.son); });
     at(fin + 900, () => box.classList.add('done'));
     box._fin = () => { etapes.forEach(clearTimeout); box.style.setProperty('--glow', `var(--r-${c.r})`); box.classList.add('burst', 'reveal', 'done'); };
     box.addEventListener('click', e => {
@@ -3654,7 +3666,7 @@
       <header class="page-head"><div><h1>Cartes</h1><p>Collectionne les personnages de tes séries préférées. ${eues} carte${eues > 1 ? 's' : ''} sur ${total}.</p></div></header>
       <div class="cc">
         <div class="cc-cap${dispo ? ' ready' : ''}">
-          <div class="cc-orb" aria-hidden="true"><span class="cap-orb"><i></i></span><span class="cap-ring"></span></div>
+          <div class="cc-orb" aria-hidden="true"><span class="cap-gl"></span><span class="cap-ring"></span></div>
           <div class="cc-cap-t">
             <small>${dispo ? 'Capsule mystère' : 'Prochaine capsule'}</small>
             <b data-cap-timer>${dispo ? 'Une carte à découvrir' : dureeTxt((col.libre || 0) + JOUR - Date.now())}</b>
@@ -3689,6 +3701,7 @@
         </section>`;
       }).join('')}
     </section>`;
+    monterOrbe(v.querySelector('.cc-orb .cap-gl'), 112, accentHex());
     clearInterval(capTimer);
     if (!dispo) capTimer = setInterval(() => {
       const el = $('[data-cap-timer]');
