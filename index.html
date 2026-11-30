@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="fr" data-theme="ivoire">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0a">
+<title>GameAURA</title>
+<script>try { if (!localStorage.getItem('ludotheque.profil')) document.documentElement.classList.add('first'); } catch (e) {}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0b0a'/%3E%3Cpath d='M21.6 10.6A7.6 7.6 0 1 0 22.6 18.4h-6.4' fill='none' stroke='%23f2efe8' stroke-width='3.2'/%3E%3Crect x='23.4' y='22' width='3.4' height='3.4' fill='%23ff5b35'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=98">
+</head>
+<body>
+
+<!-- Icônes, définies une seule fois -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-top" viewBox="0 0 24 24"><path d="M7 4h10v4.5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4.5a3 3 0 0 0 3 4M17 6h2.5a3 3 0 0 1-3 4M12 13.5V17M8.5 20h7"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="9" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/><rect x="13" y="15" width="7" height="5" rx="1.5"/></symbol>
+  <symbol id="i-mark" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4v-17Z"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4V5Z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l.8 12h8.4L17 7M10.5 11v5M13.5 11v5"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w1" d="M15.5 9a4 4 0 0 1 0 6"/><path class="w2" d="M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4 3.5 8.5 12 13l8.5-4.5L12 4Z"/><path d="M3.5 12.5 12 17l8.5-4.5M3.5 16.5 12 21l8.5-4.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5h10.5a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3V4.5Z"/><path d="M5 17a3 3 0 0 1 3-3h10.5M9 8.5h6"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5Z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+  <symbol id="i-swipe" viewBox="0 0 24 24"><rect x="7" y="3.5" width="10.5" height="15" rx="2" transform="rotate(8 12 11)"/><path d="M5.2 6.8 4 7.1a1.6 1.6 0 0 0-1.1 2l2.6 9.6a1.6 1.6 0 0 0 2 1.1l2.2-.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><path d="M5 20V13M10 20V8M15 20V11M20 20V5M3.5 20.5h18"/></symbol>
+  <symbol id="i-pad" viewBox="0 0 24 24"><path d="M7.5 7h9a4.5 4.5 0 0 1 4.4 5.4l-.8 4a2.8 2.8 0 0 1-4.9 1.2L13.6 16h-3.2l-1.6 1.6a2.8 2.8 0 0 1-4.9-1.2l-.8-4A4.5 4.5 0 0 1 7.5 7Z"/><path d="M8 10v4M6 12h4M15.5 11h.01M17.5 13h.01"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15.2 8.8-2 4.4-4.4 2 2-4.4 4.4-2Z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="4.5" y="4" width="15" height="16" rx="2"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></symbol>
+  <symbol id="i-swords" viewBox="0 0 24 24"><path d="M4 4l10 10M4 4h3l9 9M4 4v3l9 9M20 4 10 14M20 4h-3M20 4v3M14 17l3 3M7 17l-3 3M17 14l3 3-3 3-3-3M7 14l-3 3 3 3 3-3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v4.5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4.5a3 3 0 0 0 3 4M17 6h2.5a3 3 0 0 1-3 4M12 13.5V17M8.5 20h7"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><rect x="8" y="3.5" width="11" height="15.5" rx="2" transform="rotate(10 13.5 11)"/><path d="M6.6 6.2 5 6.6a1.8 1.8 0 0 0-1.3 2.2l3 11a1.8 1.8 0 0 0 2.2 1.3l4.3-1.2"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4.5 11.5 9 16"/><path d="M4.5 11.5H14a5.5 5.5 0 0 1 0 11h-2"/></symbol>
+</svg>
+
+<div class="grain" aria-hidden="true"></div>
+<div class="game-bg" id="game-bg" aria-hidden="true"></div>
+
+<aside class="side">
+  <a class="brand" href="#top" aria-label="GameAURA, accueil"><span class="brand-full">Game<b>AURA</b></span><span class="brand-short" aria-hidden="true"><b>G</b></span></a>
+  <a class="side-me" href="#profil" aria-label="Mon profil">
+    <span class="side-me-av"><span class="avatar" data-avatar></span></span>
+    <span class="side-me-t"><b data-pseudo></b><span class="side-me-lv"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg><span data-lv></span></span><i class="side-me-bar"><em data-lv-bar></em></i></span>
+    <svg class="ico side-me-chev" aria-hidden="true"><use href="#i-right"/></svg>
+  </a>
+  <nav class="side-nav" aria-label="Sections">
+    <a href="#top" data-view="top"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span class="lbl">Bibliothèque</span></a>
+    <a href="#joues" data-view="joues"><svg class="ico" aria-hidden="true"><use href="#i-pad"/></svg><span class="lbl">Joués</span><span class="cnt" data-count="joues"></span></a>
+    <a href="#a-jouer" data-view="a-jouer"><svg class="ico" aria-hidden="true"><use href="#i-mark"/></svg><span class="lbl">À jouer</span><span class="cnt" data-count="a-jouer"></span></a>
+    <a href="#collections" data-view="collections"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg><span class="lbl">Collections</span><span class="cnt" data-count="collections"></span></a>
+    <a href="#cartes" data-view="cartes"><svg class="ico" aria-hidden="true"><use href="#i-cards"/></svg><span class="lbl">Cartes</span><span class="cnt" data-count="cartes"></span></a>
+    <hr class="side-sep">
+    <a href="#decouvrir" data-view="decouvrir"><svg class="ico" aria-hidden="true"><use href="#i-compass"/></svg><span class="lbl">Découvrir</span><svg class="ico side-go" aria-hidden="true"><use href="#i-right"/></svg></a>
+    <button type="button" class="side-more" aria-expanded="false" aria-controls="side-more-list"><span class="side-more-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lbl">Plus</span><svg class="ico side-more-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <div class="side-more-list" id="side-more-list" hidden>
+      <a href="#critiques" data-view="critiques"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg><span class="lbl">Critiques</span><span class="cnt" data-count="critiques"></span></a>
+      <a href="#journal" data-view="journal"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span class="lbl">Journal</span></a>
+      <a href="#wrapped" data-view="wrapped"><svg class="ico" aria-hidden="true"><use href="#i-bars"/></svg><span class="lbl">Ton année</span></a>
+      <a href="#trophees" data-view="trophees"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg><span class="lbl">Trophées</span><span class="cnt" data-count="trophees"></span></a>
+      <a href="#defis" data-view="defis"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg><span class="lbl">Défis du mois</span></a>
+      <a href="#connexions" data-view="connexions"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg><span class="lbl">Importer mes jeux</span></a>
+      <button type="button" data-profil><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg><span class="lbl">Modifier mon profil</span></button>
+      <button type="button" data-sound aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#i-sound"/></svg><span class="lbl">Sons</span></button>
+    </div>
+  </nav>
+</aside>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="GameAURA, accueil"><span class="brand-full">Game<b>AURA</b></span><span class="brand-short" aria-hidden="true"><b>G</b></span></a>
+  <nav class="tabs" aria-label="Rubriques">
+    <a href="#top" data-tab="bibli">Bibliothèque</a>
+    <a href="#decouvrir" data-tab="decouvrir">Découvrir</a>
+    <a href="#collections" data-tab="collections">Collections</a>
+  </nav>
+  <div class="quick" id="quick">
+    <svg class="quick-i ico" aria-hidden="true"><use href="#i-search"/></svg>
+    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Rechercher un jeu…" aria-label="Rechercher un jeu à ajouter" aria-controls="sugg" aria-autocomplete="list" role="combobox" aria-expanded="false">
+    <ul id="sugg" class="sugg" role="listbox" hidden></ul>
+  </div>
+  <button type="button" class="icon-btn search-btn" id="search-btn" aria-label="Rechercher un jeu"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></button>
+  <div class="me">
+    <button type="button" class="me-btn" id="me-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="me-menu"><span class="me-av"><span class="avatar" data-avatar></span><span class="me-lvn" data-lv-n aria-hidden="true"></span></span><span class="me-txt"><b data-pseudo></b><span class="me-lv"><small data-lv></small><i><em data-lv-bar></em></i></span></span><svg class="ico me-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <div class="me-menu" id="me-menu" role="menu" hidden>
+      <a role="menuitem" href="#profil"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>Voir mon profil</a>
+      <a role="menuitem" href="#cartes"><svg class="ico" aria-hidden="true"><use href="#i-cards"/></svg>Cartes</a>
+  <a role="menuitem" href="#trophees"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg>Trophées et niveau</a>
+      <a role="menuitem" href="#connexions"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg>Importer mes jeux</a>
+      <a role="menuitem" href="#defis"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg>Défis du mois</a>
+      <button type="button" role="menuitem" data-profil><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg>Modifier mon profil</button>
+      <button type="button" role="menuitem" data-sound aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#i-sound"/></svg>Sons</button>
+    </div>
+  </div>
+</header>
+
+<nav class="bottombar" aria-label="Sections">
+  <a href="#top" data-view="top"><svg class="ico" aria-hidden="true"><use href="#i-bars"/></svg>Top</a>
+  <a href="#joues" data-view="joues"><svg class="ico" aria-hidden="true"><use href="#i-pad"/></svg>Joués</a>
+  <a href="#a-jouer" data-view="a-jouer"><svg class="ico" aria-hidden="true"><use href="#i-mark"/></svg>À jouer</a>
+  <a href="#decouvrir" data-view="decouvrir"><svg class="ico" aria-hidden="true"><use href="#i-compass"/></svg>Découvrir</a>
+  <a href="#profil" data-view="profil"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>Profil</a>
+  <button type="button" class="more-b" id="more-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="more-sheet"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg>Plus</button>
+</nav>
+<div class="more-sheet" id="more-sheet" role="menu" hidden>
+  <a role="menuitem" href="#critiques"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg>Critiques</a>
+  <a role="menuitem" href="#journal"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Journal</a>
+  <a role="menuitem" href="#wrapped"><svg class="ico" aria-hidden="true"><use href="#i-bars"/></svg>Ton année</a>
+  <a role="menuitem" href="#collections"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>Collections</a>
+  <a role="menuitem" href="#trophees"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg>Trophées</a>
+  <a role="menuitem" href="#defis"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg>Défis du mois</a>
+  <a role="menuitem" href="#connexions"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg>Importer mes jeux</a>
+</div>
+
+<main class="wrap">
+  <div class="wrap-in">
+    <section class="hero" id="hero">
+      <div class="hero-art" aria-hidden="true"><img id="backdrop" alt=""></div>
+      <div class="hero-frame" aria-hidden="true"></div>
+      <div class="hero-in">
+        <p class="kicker" id="kicker"></p>
+        <h1 id="view-title">Top</h1>
+        <p class="stats" id="stats"></p>
+      </div>
+      <div class="hero-acts">
+        <button type="button" class="btn add-cta" id="add-cta"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span id="add-cta-t">Ajouter un jeu</span></button>
+        <div class="hero-links">
+          <button type="button" class="hero-link" id="duel-btn" data-duels hidden><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg>Classer par duels</button>
+          <button type="button" class="hero-link" id="reco-btn" data-reco hidden>Je ne sais pas à quoi jouer</button>
+          <label class="sort" id="sort-wrap" hidden>
+            <span>Trier</span>
+            <select id="sort">
+              <option value="recent">Récents</option>
+              <option value="note">Note</option>
+              <option value="titre">Titre</option>
+              <option value="annee">Année</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <nav class="consolebar" id="consolebar" aria-label="Filtrer par console"></nav>
+    <div id="view"></div>
+  </div>
+</main>
+
+<!-- Création du profil : pseudo, thème, consoles -->
+<div class="onb" id="onb" hidden>
+  <div class="onb-bg" aria-hidden="true" id="onb-bg"></div>
+  <div class="onb-panel" role="dialog" aria-modal="true" aria-labelledby="onb-title">
+    <div class="onb-top">
+      <span class="brand"><span class="brand-full">Game<b>AURA</b></span></span>
+      <ol class="onb-steps" aria-label="Étapes"><li></li><li></li><li></li></ol>
+    </div>
+
+    <section class="onb-step" data-step="1">
+      <h2 id="onb-title">Bienvenue sur GameAURA</h2>
+      <p class="onb-sub">Ton carnet de jeux : ceux auxquels tu as joué, ton top 10, tes avis et ton Gaming DNA. Ça prend une minute, et tout reste sur cet appareil.</p>
+      <div class="onb-avatar">
+        <button type="button" class="av-pick" id="av-pick" aria-label="Choisir une photo de profil"><span class="avatar" id="av-preview"></span></button>
+        <div class="av-txt">
+          <p>Photo de profil (facultatif)</p>
+          <div class="av-btns">
+            <button type="button" class="btn btn-ghost" id="av-choose">Choisir une photo</button>
+            <button type="button" class="btn btn-ghost danger" id="av-remove" hidden>Retirer</button>
+          </div>
+          <input type="file" id="av-file" accept="image/*" hidden>
+        </div>
+      </div>
+      <div class="av-grid-wrap">
+        <p>Ou choisis un avatar</p>
+        <div class="av-grid" id="av-grid" role="radiogroup" aria-label="Avatars"></div>
+      </div>
+      <label class="onb-field"><span>Ton pseudo</span><input id="onb-pseudo" maxlength="24" autocomplete="nickname" placeholder="Ex. Yuno"></label>
+      <div class="onb-field onb-accord"><span>Pour accorder les textes (trophées, Gaming DNA)</span>
+        <div class="chips" role="radiogroup" aria-label="Accord des textes">
+          <button type="button" class="chip" role="radio" data-accord="f" aria-checked="false">Au féminin</button>
+          <button type="button" class="chip" role="radio" data-accord="m" aria-checked="false">Au masculin</button>
+          <button type="button" class="chip" role="radio" data-accord="n" aria-checked="true">Neutre</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="onb-step" data-step="2" hidden>
+      <h2>Choisis ton style</h2>
+      <p class="onb-sub">Couleurs et fond d’écran. Tu pourras changer quand tu veux. <span class="theme-chosen">Choisi : <b id="theme-chosen"></b></span></p>
+      <div class="themes" id="themes" role="radiogroup" aria-label="Thème"></div>
+    </section>
+
+    <section class="onb-step" data-step="3" hidden>
+      <h2>Sur quoi tu joues ?</h2>
+      <p class="onb-sub">Choisis une ou plusieurs consoles.</p>
+      <div id="onb-consoles"></div>
+      <label class="onb-import"><input type="checkbox" id="onb-import"><span><b>Tu joues sur Steam, Xbox ou PlayStation ?</b> Importer mes jeux juste après, au lieu de les chercher un par un.</span></label>
+      <details class="credits">
+        <summary>Crédits des photos</summary>
+        <ul id="credits"></ul>
+      </details>
+    </section>
+
+    <div class="onb-actions">
+      <button type="button" class="btn btn-ghost" id="onb-back">Retour</button>
+      <span class="onb-hint" id="onb-hint" aria-live="polite"></span>
+      <button type="button" class="btn btn-main btn-lg" id="onb-next">Continuer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Fiche jeu -->
+<dialog id="dlg" aria-labelledby="dlg-title">
+  <form method="dialog" id="form" class="sheet">
+    <div class="sheet-banner" aria-hidden="true"><img id="f-banner" alt=""></div>
+    <div class="sheet-head">
+      <div class="sheet-cover"><div class="cover-empty" id="f-empty"></div><img id="f-preview" alt=""></div>
+      <div class="sheet-id">
+        <h2 id="dlg-title"></h2>
+        <p class="sheet-meta" id="dlg-meta"></p>
+      </div>
+      <button type="button" class="icon-btn x" id="btn-close" aria-label="Fermer"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <fieldset class="seg">
+      <legend class="sr">Statut</legend>
+      <label><input type="radio" name="statut" value="joue" checked><span>Joué</span></label>
+      <label><input type="radio" name="statut" value="a-jouer"><span>À jouer</span></label>
+    </fieldset>
+    <div class="field" id="note-field">
+      <span id="note-lbl" class="sr">Note</span>
+      <div class="stars-input" id="stars" role="slider" tabindex="0" aria-labelledby="note-lbl" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"></div>
+    </div>
+    <label class="field" id="crit-field"><span class="sr">Critique</span><textarea name="critique" rows="3" maxlength="500" placeholder="Ton avis, en une ou deux phrases"></textarea></label>
+    <div class="top-row">
+      <label class="check"><input type="checkbox" name="top"><span>Dans mon top</span></label>
+      <div class="stepper" id="stepper" hidden>
+        <button type="button" class="icon-btn" data-step-rank="-1" aria-label="Monter dans le top"><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg></button>
+        <output id="rank-val" aria-live="polite"></output>
+        <button type="button" class="icon-btn" data-step-rank="1" aria-label="Descendre dans le top"><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
+      </div>
+    </div>
+    <div class="field">
+      <span>Console</span>
+      <div class="cons-pick" id="cons-pick" role="radiogroup" aria-label="Console"></div>
+    </div>
+    <div class="field copie-f">
+      <span>Ma copie</span>
+      <div class="chips" role="group" aria-label="Format">
+        <button type="button" class="chip" data-format="physique" aria-pressed="false">Physique</button>
+        <button type="button" class="chip" data-format="numerique" aria-pressed="false">Numérique</button>
+      </div>
+      <label class="j-check"><input type="checkbox" name="collector"><span>Édition collector</span></label>
+      <label class="field"><span>Édition (facultatif)</span><input name="edition" maxlength="60" autocomplete="off" placeholder="Ex. Steelbook, Édition Deluxe"></label>
+    </div>
+    <details class="more journal" id="journal-box">
+      <summary>Journal</summary>
+      <div class="more-in">
+        <div class="chips" role="group" aria-label="Où tu en es">
+          <button type="button" class="chip" data-j-etat="en-cours" aria-pressed="false">En cours</button>
+          <button type="button" class="chip" data-j-etat="termine" aria-pressed="false">Terminé</button>
+          <button type="button" class="chip" data-j-etat="abandonne" aria-pressed="false">Abandonné</button>
+        </div>
+        <div class="row2">
+          <label class="field grow"><span>Commencé le</span><input type="date" name="j_debut"></label>
+          <label class="field grow"><span id="j-fin-l">Terminé le</span><input type="date" name="j_fin"></label>
+        </div>
+        <div class="row2">
+          <label class="field grow"><span>Heures jouées</span><input type="number" name="j_heures" min="0" max="20000" step="1" inputmode="numeric" placeholder="0"></label>
+          <label class="field grow"><span>Parties recommencées</span><input type="number" name="j_rejoue" min="0" max="999" step="1" inputmode="numeric" placeholder="0"></label>
+        </div>
+        <label class="j-check"><input type="checkbox" name="j_sansGuide"><span>Terminé sans regarder de guide</span></label>
+        <label class="field"><span>Moment préféré</span><input name="j_moment" maxlength="160" autocomplete="off"></label>
+        <label class="field"><span>Personnage préféré</span><input name="j_perso" maxlength="80" autocomplete="off"></label>
+        <label class="field"><span>Après le générique</span><textarea name="j_ressenti" rows="2" maxlength="400" placeholder="Ce qu’il t’en reste"></textarea></label>
+        <div class="field"><span>Capture d’écran</span>
+          <div class="j-cap"><img id="j-cap-img" alt="Ta capture" hidden><div class="j-cap-btns"><button type="button" class="btn btn-ghost" id="j-cap-add">Ajouter une capture</button><button type="button" class="btn btn-ghost danger" id="j-cap-rm" hidden>Retirer</button></div><input type="file" id="j-cap-file" accept="image/*" hidden></div>
+        </div>
+      </div>
+    </details>
+    <details class="more">
+      <summary>Titre, année, jaquette</summary>
+      <div class="more-in">
+        <div class="row2">
+          <label class="field grow"><span>Titre</span><input name="titre" required autocomplete="off"></label>
+          <label class="field yr"><span>Année</span><input name="annee" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+        </div>
+        <label class="field"><span>Jaquette</span><input name="cover" placeholder="URL d’une image ou numéro Steam" autocomplete="off"></label>
+      </div>
+    </details>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-ghost danger" id="btn-del">Supprimer</button>
+      <button type="submit" class="btn btn-main">OK</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="catalogue.js?v=74"></script>
+<script src="consoles.js?v=86"></script>
+<script src="genres.js?v=42"></script>
+<script src="decouverte.js?v=73"></script>
+<script src="cartes.js?v=4"></script>
+<script src="app.js?v=103"></script>
+</body>
+</html>

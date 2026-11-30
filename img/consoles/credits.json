@@ -1,0 +1,122 @@
+{
+ "ps5": {
+  "file": "ps5.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:PlayStation_5_and_DualSense_with_transparent_background.png",
+  "licence": "CC BY-SA 4.0",
+  "auteur": "Soberian (this retouched file)Osh33m (original photograph)"
+ },
+ "ps4": {
+  "file": "ps4.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:PS4-Console-wDS4.png",
+  "licence": "Public domain",
+  "auteur": "Evan-Amos"
+ },
+ "xsx": {
+  "file": "xsx.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:Xbox_Series_X_and_S_with_controllers_(transparent_background)_(cropped).png",
+  "licence": "CC BY 4.0",
+  "auteur": "Newfiebluejay"
+ },
+ "xone": {
+  "file": "xone.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:Microsoft-Xbox-One-S-Console-FL.png",
+  "licence": "Public domain",
+  "auteur": "Evan-Amos, modified by Gunnar.offel"
+ },
+ "switch": {
+  "file": "switch.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:Nintendo-Switch-Console-Docked-wJoyConRB.jpg",
+  "licence": "Public domain",
+  "auteur": "Evan-Amos"
+ },
+ "switch2": {
+  "file": "switch2.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:Nintendo_Switch_2_in_Docking_Console.jpg",
+  "licence": "CC BY-SA 4.0",
+  "auteur": "Crisco 1492"
+ },
+ "deck": {
+  "file": "deck.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:Steam_Deck_(front).png",
+  "licence": "CC BY-SA 4.0",
+  "auteur": "Liam Dawe/GamingOnLinux, PNG version by VulcanSphere"
+ },
+ "x360": {
+  "file": "x360.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:Xbox-360S-Console-Set.png",
+  "licence": "Public domain",
+  "auteur": "Evan-Amos"
+ },
+ "ps3": {
+  "file": "ps3.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:Sony-PlayStation-3-2001A-wController-L.jpg",
+  "licence": "Public domain",
+  "auteur": "Evan-Amos"
+ },
+ "ps2": {
+  "file": "ps2.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:PS2-Slim-Console-Set.png",
+  "licence": "Public domain",
+  "auteur": "Evan-Amos"
+ },
+ "ps1": {
+  "file": "ps1.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:PSX-Console-wController.png",
+  "licence": "Public domain",
+  "auteur": "Evan-Amos"
+ },
+ "wii": {
+  "file": "wii.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:Wii-Console.png",
+  "licence": "Public domain",
+  "auteur": "Evan-Amos"
+ },
+ "gc": {
+  "file": "gc.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:GameCube-Set.jpg",
+  "licence": "Public domain",
+  "auteur": "Evan-Amos"
+ },
+ "n64": {
+  "file": "n64.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:N64-Console-Set.png",
+  "licence": "Public domain",
+  "auteur": "Evan-Amos"
+ },
+ "snes": {
+  "file": "snes.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:SNES-Mod1-Console-Set.png",
+  "licence": "CC BY-SA 3.0",
+  "auteur": "Evan-Amos"
+ },
+ "gb": {
+  "file": "gb.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:Game-Boy-FL.png",
+  "licence": "Public domain",
+  "auteur": "Transfrom JPEG version and remove white background. Original by Evan-Amos."
+ },
+ "3ds": {
+  "file": "3ds.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:Nintendo-3DS-AquaOpen.png",
+  "licence": "Public domain",
+  "auteur": "Evan-Amos"
+ },
+ "ds": {
+  "file": "ds.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:Nintendo-DS-Lite-Black-Open.png",
+  "licence": "Public domain",
+  "auteur": "Evan-Amos"
+ },
+ "psp": {
+  "file": "psp.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:Psp-1000.jpg",
+  "licence": "Public domain",
+  "auteur": "Evan-Amos"
+ },
+ "md": {
+  "file": "md.webp",
+  "source": "https://commons.wikimedia.org/wiki/File:Sega-Mega-Drive-JP-Mk1-Console-Set.png",
+  "licence": "Public domain",
+  "auteur": "Evan-Amos"
+ }
+}
