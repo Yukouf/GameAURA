@@ -60,7 +60,7 @@ The Steam key entered in Connexions is kept in `.cles.json`, which is never sent
 ## Enabling online backup (optional)
 
 1. Create a free project on [supabase.com](https://supabase.com).
-2. In **SQL Editor**, paste the content of `supabase.sql` and run it.
+2. In **SQL Editor**, paste the content of `supabase.sql` and run it, then do the same with `supabase-2.sql` (public reviews for game pages, account deletion).
 3. In **Project Settings > API**, copy the project URL and the `anon public` key into `config.js`.
 
 The `anon` key is meant to be public: the database rules in `supabase.sql` protect each user's data.

@@ -60,7 +60,7 @@ La clé Steam saisie dans Connexions est gardée dans `.cles.json`, qui n'est ja
 ## Activer la sauvegarde en ligne (facultatif)
 
 1. Crée un projet gratuit sur [supabase.com](https://supabase.com).
-2. Dans **SQL Editor**, colle le contenu de `supabase.sql` et lance-le.
+2. Dans **SQL Editor**, colle le contenu de `supabase.sql` et lance-le, puis pareil avec `supabase-2.sql` (avis publics des pages de jeux, suppression de compte).
 3. Dans **Project Settings > API**, copie l'adresse du projet et la clé `anon public` dans `config.js`.
 
 La clé `anon` est faite pour être visible : ce sont les règles de la base (`supabase.sql`) qui protègent les données de chacun.

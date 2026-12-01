@@ -2528,3 +2528,83 @@ body.intro-open { overflow: hidden; }
 .onb-top { position: relative; }
 .onb-lang { position: absolute; right: 0; top: 50%; transform: translateY(-50%); padding: 6px 12px; border: 0; border-radius: 99px; background: rgb(255 255 255 / .06); box-shadow: inset 0 0 0 1px var(--line); color: var(--tx-2); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
 .onb-lang:hover { color: var(--tx); }
+
+/* =========================================================
+   Partager son top
+   ========================================================= */
+.ptop { position: fixed; inset: 0; z-index: 330; display: grid; place-items: center; padding: 20px; opacity: 0; transition: opacity .25s; overflow-y: auto; }
+.ptop.on { opacity: 1; }
+.ptop-dim { position: absolute; inset: 0; background: rgb(0 0 0 / .78); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.ptop-in { position: relative; display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 360px); align-items: center; gap: 36px; padding: 26px; border-radius: 22px; background: var(--card); box-shadow: 0 40px 90px rgb(0 0 0 / .6), inset 0 0 0 1px var(--line); transform: translateY(14px) scale(.97); transition: transform .35s var(--ease); }
+.ptop.on .ptop-in { transform: none; }
+.ptop-img { display: grid; place-items: center; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; background: var(--surface); }
+.ptop-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ptop-load { padding: 20px; color: var(--tx-3); font-size: var(--fs-sm); text-align: center; }
+.ptop-t h2 { font-size: 28px; }
+.ptop-t p { margin: 8px 0 18px; color: var(--tx-2); line-height: 1.5; }
+.ptop-btns { display: flex; flex-direction: column; gap: 10px; }
+.ptop-btns .btn { width: 100%; height: 46px; }
+.ptop-btns .btn-ghost { box-shadow: inset 0 0 0 1px var(--line); }
+.ptop-plus-tard { margin-top: 14px; padding: 6px; border: 0; background: none; color: var(--tx-3); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.ptop-plus-tard:hover { color: var(--tx); }
+@media (max-width: 760px) {
+  .ptop { place-items: end center; padding: 0; }
+  .ptop-in { grid-template-columns: 1fr; gap: 16px; width: 100%; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; }
+  .ptop-img { width: min(240px, 64vw); justify-self: center; }
+  .ptop-t { text-align: center; }
+}
+
+/* =========================================================
+   Page commune d'un jeu
+   ========================================================= */
+.jp-head { display: grid; grid-template-columns: 180px 1fr; gap: 28px; align-items: end; margin-bottom: var(--sp-5); }
+.jp-cover { position: relative; aspect-ratio: 2 / 3; border-radius: 14px; overflow: hidden; background: var(--surface); box-shadow: 0 20px 40px rgb(0 0 0 / .5); }
+.jp-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.jp-cover .cover-empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; text-align: center; color: var(--tx-3); font-size: var(--fs-sm); }
+.jp-id h1 { font-size: clamp(30px, 4vw, 48px); text-wrap: balance; }
+.jp-an { margin: 6px 0 0; color: var(--tx-2); }
+.jp-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.jp-acts .btn-ghost { box-shadow: inset 0 0 0 1px var(--line); }
+.jp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); }
+.jp-moy > b { color: var(--ac); }
+.jp-dist { display: flex; align-items: flex-end; gap: 4px; height: 34px; margin-top: 10px; }
+.jp-dist i { flex: 1; height: max(3px, var(--h)); border-radius: 3px; background: rgb(var(--ac-rgb) / .7); }
+.jp-crit { display: grid; gap: 10px; max-width: 760px; margin: 0; padding: 0; list-style: none; }
+.jp-crit li { padding: 14px 16px; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.jp-crit-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.jp-crit-h a { color: var(--tx); font-weight: 600; text-decoration: none; }
+.jp-crit-h em { color: var(--tx-3); font-size: var(--fs-xs); font-style: normal; }
+.jp-crit p { margin: 6px 0 0; color: var(--tx-2); line-height: 1.5; }
+.pub-lien { display: flex; flex-direction: column; gap: 6px; color: inherit; text-decoration: none; min-width: 0; }
+.pub-lien:hover .cover { box-shadow: 0 0 0 2px var(--ac); }
+.amis-fil .amis-jeu { color: var(--tx); font-weight: 600; }
+@media (max-width: 760px) {
+  .jp-head { grid-template-columns: 110px 1fr; gap: 16px; align-items: center; }
+  .jp-stats { grid-template-columns: 1fr; }
+}
+
+/* Pages légales */
+.legal { max-width: 720px; }
+.legal h1 { margin-bottom: 4px; }
+.legal h2 { margin: 28px 0 8px; font-size: 19px; }
+.legal p, .legal li { color: var(--tx-2); line-height: 1.6; }
+.legal ul { padding-left: 20px; display: grid; gap: 8px; }
+.legal b { color: var(--tx); }
+.legal a, .cc-note a { color: var(--ac); }
+.lg-maj { margin: 0; color: var(--tx-3) !important; font-size: var(--fs-sm); }
+.lg-liens { margin-top: var(--sp-5); color: var(--tx-3); font-size: var(--fs-sm); }
+.lg-liens a { color: var(--tx-2); }
+
+/* Compte : Google, Discord, suppression */
+.oauth { display: flex; flex-direction: column; gap: 10px; }
+.btn-oauth { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 46px; background: rgb(255 255 255 / .06); box-shadow: inset 0 0 0 1px var(--line); color: var(--tx); }
+.btn-oauth:hover { background: rgb(255 255 255 / .1); }
+.oa-ic { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; font-weight: 800; font-size: 14px; }
+.oa-g { background: #fff; color: #4285f4; }
+.oa-d { background: #5865f2; }
+.oa-d::before { content: ""; width: 12px; height: 9px; border-radius: 6px 6px 4px 4px; background: #fff; }
+.oauth-ou { display: flex; align-items: center; gap: 12px; margin: 4px 0; color: var(--tx-3); font-size: var(--fs-sm); }
+.oauth-ou::before, .oauth-ou::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.compte-danger { box-shadow: inset 0 0 0 1px rgb(255 80 80 / .25); }
+.btn-danger { color: #ff7b7b; box-shadow: inset 0 0 0 1px rgb(255 80 80 / .45) !important; }
+.btn-danger:hover { background: rgb(255 80 80 / .1); }

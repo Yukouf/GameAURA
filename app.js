@@ -197,7 +197,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
-  const VIEWS = { top: 'Top', joues: 'Joués', 'a-jouer': 'À jouer', critiques: 'Critiques', decouvrir: 'Découvrir', profil: 'Profil', journal: 'Journal', wrapped: 'Ton année', collections: 'Collections', collection: 'Collection', partage: 'Collection partagée', trophees: 'Trophées', cartes: 'Cartes', amis: 'Amis', compte: 'Compte', u: 'Profil public', defis: 'Défis du mois', connexions: 'Connexions' };
+  const VIEWS = { top: 'Top', joues: 'Joués', 'a-jouer': 'À jouer', critiques: 'Critiques', decouvrir: 'Découvrir', profil: 'Profil', journal: 'Journal', wrapped: 'Ton année', collections: 'Collections', collection: 'Collection', partage: 'Collection partagée', trophees: 'Trophées', cartes: 'Cartes', amis: 'Amis', compte: 'Compte', u: 'Profil public', jeu: 'Jeu', confidentialite: 'Confidentialité', conditions: 'Conditions d’utilisation', defis: 'Défis du mois', connexions: 'Connexions' };
   let view = 'top';
   const TOP_MAX = 10; // le top va de 1 à 10
   const topFull = () => db.top.length >= TOP_MAX;
@@ -508,11 +508,13 @@
 
     refreshCounts();
     refreshCapsBadge();
-    const SPECIAL = { decouvrir: renderSwipe, profil: renderProfil, journal: renderJournal, wrapped: renderWrapped, collections: renderCollections, collection: renderCollection, partage: renderShared, trophees: renderTrophees, cartes: renderCartes, amis: renderAmis, compte: renderCompte, u: renderProfilPublic, defis: renderDefis, connexions: renderConnexions };
+    const SPECIAL = { decouvrir: renderSwipe, profil: renderProfil, journal: renderJournal, wrapped: renderWrapped, collections: renderCollections, collection: renderCollection, partage: renderShared, trophees: renderTrophees, cartes: renderCartes, amis: renderAmis, compte: renderCompte, u: renderProfilPublic, jeu: renderJeu, confidentialite: renderConfidentialite, conditions: renderConditions, defis: renderDefis, connexions: renderConnexions };
     $('#hero').hidden = !!SPECIAL[view];
     $('#consolebar').hidden = $('#consolebar').hidden || (SPECIAL[view] && view !== 'decouvrir');
     $('#reco-btn').hidden = view !== 'a-jouer';
     $('#duel-btn').hidden = view !== 'top' || !played.some(g => !db.top.includes(g.id));
+    $('#share-top-btn').hidden = view !== 'top' || db.top.length < 3;
+    verifierTopComplet();
     if (SPECIAL[view]) {
       const vv = $('#view');
       if (view === 'collection') { const c = colById(colId); document.title = `${c ? c.titre : 'Collection'} · GameAURA`; }
@@ -645,14 +647,15 @@
     else update();
   }
   function route() {
-    const h = location.hash.slice(1), before = view + (colId || '') + (profilVu || '');
+    const h = location.hash.slice(1), before = view + (colId || '') + (profilVu || '') + (jeuVu || '');
     if (h.startsWith('collection/')) { view = 'collection'; colId = decodeURIComponent(h.slice(11)); }
     else if (h.startsWith('partage=')) { view = 'partage'; sharedData = h.slice(8); }
     else if (h.startsWith('u/')) { view = 'u'; profilVu = decodeURIComponent(h.slice(2)).toLowerCase(); }
-    else { const hv = h.split('?')[0]; view = VIEWS[hv] && hv !== 'collection' && hv !== 'partage' && hv !== 'u' ? hv : 'top'; }
+    else if (h.startsWith('jeu/')) { view = 'jeu'; jeuVu = decodeURIComponent(h.slice(4)).toLowerCase(); }
+    else { const hv = h.split('?')[0]; view = VIEWS[hv] && hv !== 'collection' && hv !== 'partage' && hv !== 'u' && hv !== 'jeu' ? hv : 'top'; }
     closeSugg();
     animateNext = true;
-    if (before !== view + (colId || '') + (profilVu || '')) window.scrollTo(0, 0);
+    if (before !== view + (colId || '') + (profilVu || '') + (jeuVu || '')) window.scrollTo(0, 0);
     smooth(render);
   }
   window.addEventListener('hashchange', route);
@@ -975,11 +978,43 @@
     return db.games.find(g => (cover && g.cover === cover) || norm(g.titre) === t);
   }
 
+  // Abréviations courantes des joueurs
+  const ALIAS = { gta: 'grand theft auto', ff: 'final fantasy', cod: 'call of duty', rdr: 'red dead redemption', botw: 'breath of the wild', totk: 'tears of the kingdom',
+    mk: 'mario kart', lol: 'league of legends', ac: 'assassin s creed', re: 'resident evil', gow: 'god of war', tlou: 'the last of us', acnh: 'animal crossing new horizons',
+    nfs: 'need for speed', mgs: 'metal gear solid', hl: 'half life', cs: 'counter strike', csgo: 'counter strike', dmc: 'devil may cry', ssbu: 'smash bros ultimate',
+    smash: 'smash bros', pkmn: 'pokemon', bg3: 'baldur s gate 3', ow: 'overwatch', wow: 'world of warcraft', mc: 'minecraft',
+    ds3: 'dark souls iii', er: 'elden ring', hk: 'hollow knight', p5: 'persona 5', kh: 'kingdom hearts', dk: 'donkey kong', sm64: 'super mario 64', oot: 'ocarina of time' };
+  const ROMAIN = ['', 'i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii', 'xiv', 'xv', 'xvi'];
+  const ecart = (a, b) => {   // distance d'édition (fautes de frappe)
+    if (Math.abs(a.length - b.length) > 2) return 3;
+    let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const c = [i];
+      for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      p = c;
+    }
+    return p[b.length];
+  };
+  function motsRecherche(text) {
+    // « ff7 » devient « ff 7 », puis les abréviations sont développées
+    const brut = norm(text).replace(/([a-z])(\d)/g, '$1 $2').split(' ').filter(Boolean);
+    return brut.flatMap(w => (ALIAS[w] && brut.length <= 3 ? ALIAS[w].split(' ') : [w]));
+  }
+  function correspond(words, name) {
+    const n = norm(name), toks = n.split(' ');
+    return words.every(w => {
+      if (n.includes(w)) return true;
+      const num = /^\d+$/.test(w) ? ROMAIN[+w] : ROMAIN.indexOf(w) > 0 ? String(ROMAIN.indexOf(w)) : null;
+      if (num && toks.includes(num)) return true;
+      if (w.length >= 4) return toks.some(t => t.length >= 3 && ecart(w, t) <= (w.length >= 8 ? 2 : 1));
+      return false;
+    });
+  }
   function search(text) {
-    const words = norm(text).split(' ').filter(Boolean);
+    const words = motsRecherche(text);
     if (!words.length) return [];
-    const hit = name => { const n = norm(name); return words.every(w => n.includes(w)); };
-    const score = name => { const n = norm(name); const s = words.join(' '); return n === s ? 0 : n.startsWith(s) ? 1 : 2; };
+    const hit = name => correspond(words, name);
+    const score = name => { const n = norm(name); const s = words.join(' '); return n === s ? 0 : n.startsWith(s) ? 1 : n.includes(s) ? 2 : 3; };
     const mine = db.games.filter(g => hit(g.titre)).map(g => ({ titre: g.titre, cover: g.cover, mine: g }));
     const seenT = new Set(mine.map(m => norm(m.titre)));
     const dec = [];
@@ -993,7 +1028,7 @@
       .map(([name, app, annee]) => ({ titre: name, annee: annee || null, cover: steam(app) }))]
       .filter(o => !mine.some(m => m.mine.cover === o.cover));
     const all = [...mine, ...cat].sort((a, b) => score(a.titre) - score(b.titre)).slice(0, 6);
-    const exact = all.some(o => norm(o.titre) === words.join(' '));
+    const exact = all.some(o => norm(o.titre) === norm(text));
     if (!exact) all.push({ titre: text.trim(), cover: '', free: true });
     return all;
   }
@@ -1023,15 +1058,62 @@
     return out;
   }
 
+  // Jeux introuvables dans nos listes : on cherche les articles Wikipédia de jeux vidéo (jaquette comprise)
+  let webJeton = 0, webTimer = null;
+  const webCache = new Map();
+  async function chercherWeb(texte) {
+    const cle = norm(texte);
+    if (webCache.has(cle)) return webCache.get(cle);
+    const langs = window.GA_LANG === 'en' ? ['en', 'fr'] : ['fr', 'en'];
+    const appel = lang => fetch(`https://${lang}.wikipedia.org/w/api.php?` + new URLSearchParams({
+      action: 'query', format: 'json', origin: '*', generator: 'search', gsrnamespace: '0', gsrlimit: '10',
+      gsrsearch: texte + (lang === 'fr' ? ' jeu vidéo' : ' video game'), prop: 'pageimages|description', piprop: 'thumbnail', pithumbsize: '400', pilicense: 'any'
+    })).then(r => r.json()).then(d => Object.values((d.query && d.query.pages) || {}).sort((a, b) => a.index - b.index)).catch(() => []);
+    const mots = motsRecherche(texte);
+    const res = (await Promise.all(langs.map(appel))).flat();
+    const vus = new Set(), out = [];
+    res.forEach(p => {
+      const desc = p.description || '';
+      if (!/jeu vid[ée]o|video game|role-playing game|platform game|fighting game|simulation game|puzzle game|shooter|jeu de r[ôo]le|jeu de plates?-formes/i.test(desc)) return;
+      if (/genre|company|entreprise|soci[ée]t[ée]|console|studio|d[ée]veloppeur|developer|publisher|[ée]diteur|series|s[ée]rie|franchise|award|prix|magazine|character|personnage|expansion|downloadable|extension/i.test(desc)) return;
+      const titre = p.title.replace(/\s*\((jeu vidéo|video game|\d{4} video game|jeu vidéo, \d{4})\)$/i, '').trim();
+      if (!correspond(mots, titre)) return;   // le titre doit vraiment ressembler à ce qu'on a tapé
+      const k = norm(titre);
+      if (vus.has(k)) return;
+      vus.add(k);
+      const an = (desc.match(/\b(19[7-9]\d|20[0-3]\d)\b/) || [])[1];
+      out.push({ titre, annee: an ? +an : null, cover: p.thumbnail ? p.thumbnail.source : '', web: true });
+    });
+    webCache.set(cle, out.slice(0, 6));
+    return webCache.get(cle);
+  }
   function showSugg() {
     const empty = !q.value.trim();
     options = empty ? ideas() : search(q.value);
     sugg.classList.toggle('is-ideas', empty);
     active = empty ? -1 : 0;
+    clearTimeout(webTimer);
+    const jeton = ++webJeton, texte = q.value.trim();
+    if (!empty && texte.length >= 3 && options.filter(o => !o.free).length < 4) {
+      webTimer = setTimeout(async () => {
+        const web = await chercherWeb(texte);
+        if (jeton !== webJeton || !web.length) return;
+        const deja = new Set(options.filter(o => !o.free).map(o => norm(o.titre)));
+        const neufs = web.filter(o => !deja.has(norm(o.titre)));
+        if (!neufs.length) return;
+        // si Wikipédia connaît le titre tapé, plus besoin de proposer de l'ajouter sans jaquette
+        const libre = options.filter(o => o.free && !neufs.some(n => norm(n.titre) === norm(o.titre)));
+        options = [...options.filter(o => !o.free), ...neufs, ...libre].slice(0, 12);
+        peindreSugg(false);
+      }, 350);
+    }
     if (!options.length) return closeSugg();
+    peindreSugg(empty);
+  }
+  function peindreSugg(empty) {
     sugg.innerHTML = options.map((o, i) => `<li role="option" id="opt-${i}" data-i="${i}"${i === active ? ' aria-selected="true"' : ''}>
       <span class="sugg-c">${o.cover ? `<img src="${esc(o.cover)}" alt="" draggable="false"${empty ? ' onerror="this.closest(&quot;li&quot;).hidden=true"' : ''}>` : ''}</span>
-      <span class="sugg-t">${o.free ? `Ajouter « ${esc(o.titre)} »<small>sans jaquette, à compléter plus tard</small>` : esc(o.titre)}${o.mine ? `<small>${statusLabel(o.mine)}</small>` : ''}</span>
+      <span class="sugg-t">${o.free ? `Ajouter « ${esc(o.titre)} »<small>sans jaquette, à compléter plus tard</small>` : esc(o.titre)}${o.mine ? `<small>${statusLabel(o.mine)}</small>` : o.web ? `<small>${o.annee ? o.annee + ' · ' : ''}Wikipédia</small>` : ''}</span>
     </li>`).join('');
     sugg.hidden = false;
     q.setAttribute('aria-expanded', 'true');
@@ -1089,6 +1171,10 @@
   }
 
   q.addEventListener('input', showSugg);
+  document.addEventListener('keydown', e => {
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || !$('#onb').hidden || document.querySelector('.addm, .cine, .gfiche, .ask')) return;
+    if (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); openAddModal(); }
+  });
   const topBar = $('.top');
   /* « Ajouter un jeu » : une fenêtre au centre, avec un grand champ et les idées dessous (au lieu de la liste coincée en haut à droite).
      Le champ de recherche de la barre du haut est déplacé dedans le temps de l'ajout, puis remis à sa place. */
@@ -1617,6 +1703,7 @@
           <div class="qr-actions">
             <button type="button" class="btn btn-ghost" data-qr="later">Plus tard</button>
             <button type="button" class="btn btn-ghost" data-qr="full">Fiche complète</button>
+            ${sb ? '<button type="button" class="btn btn-ghost" data-qr="page">Page du jeu</button>' : ''}
           </div>
         </div>
       </div>`;
@@ -1707,6 +1794,7 @@
     const a = act.dataset.qr;
     if (a === 'later') closeQuick();
     else if (a === 'full') closeQuick(() => openGame(g.id));
+    else if (a === 'page') closeQuick(() => { location.hash = '#jeu/' + slugJeu(g.titre); });
     else if (a === 'played') {
       g.statut = 'joue'; play('yes'); save(); render();
       ov.querySelector('.qr-body').innerHTML = quickBody(g);
@@ -2023,8 +2111,9 @@
   }
 
   let flying = false;
+  const flyFile = [];
   function fly(dir, card) {
-    if (flying) return;
+    if (flying) { if (!card && flyFile.length < 4) flyFile.push(dir); return; }
     const g = deck()[0];
     card = card || document.querySelector('.sw-card[data-pos="0"]');
     if (!g || !card) return;
@@ -2043,7 +2132,7 @@
     advanceSwipe();
     updateCounts();
     setTimeout(() => card.remove(), 450);
-    setTimeout(() => { flying = false; }, 230);
+    setTimeout(() => { flying = false; if (flyFile.length && view === 'decouvrir') fly(flyFile.shift()); }, 230);
   }
 
   function updateCounts() {
@@ -2113,6 +2202,106 @@
     if (dir) { e.preventDefault(); fly(dir); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undoSwipe(); }
   });
+
+
+  /* =====================================================================
+     Partager son top : une image prête pour les réseaux et un lien qui s'ouvre sans compte
+     ===================================================================== */
+  async function imageTop() {
+    await document.fonts.ready;
+    const W = 1080, H = 1350, P = palette();
+    const games = db.top.map(byId).filter(Boolean).slice(0, TOP_MAX);
+    const ims = await Promise.all(games.map(g => loadImg(g.cover)));
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    drawBack(x, W, H, P, ims[0], 0, 1);
+    brand(x, W, H, P, '', 1);
+    txt(x, 'Mon top ' + games.length, 70, 230, FONT(700, 84), P.TX, 1, 'left');
+    if (profil && profil.pseudo) txt(x, 'par ' + profil.pseudo, 72, 285, FONT(500, 34), P.TX2, 1, 'left');
+    const cw = 178, ch = 267, gap = 23, x0 = (W - (5 * cw + 4 * gap)) / 2;
+    games.forEach((g, i) => {
+      const col = i % 5, row = Math.floor(i / 5);
+      const X = x0 + col * (cw + gap), Y = 350 + row * (ch + 120);
+      coverAt(x, ims[i], X, Y, cw, ch, 14, P, g.titre);
+      // numéro de la place, doré, argenté, bronze puis sobre
+      const med = ['#f2c94c', '#cfd5de', '#d08a52'][i] || P.TX;
+      x.save(); x.beginPath(); x.arc(X + 30, Y + ch - 30, 24, 0, Math.PI * 2); x.fillStyle = 'rgba(0,0,0,.72)'; x.fill();
+      x.lineWidth = 3; x.strokeStyle = med; x.stroke(); x.restore();
+      txt(x, String(i + 1), X + 30, Y + ch - 20, FONT(800, 26), med);
+      x.font = FONT(600, 22);
+      let t = g.titre;
+      while (x.measureText(t).width > cw && t.length > 3) t = t.slice(0, -2);
+      if (t !== g.titre) t = t.trim() + '…';
+      txt(x, t, X + cw / 2, Y + ch + 36, FONT(600, 22), P.TX);
+      if (g.note) txt(x, stars(g.note), X + cw / 2, Y + ch + 68, FONT(500, 22), P.AC);
+    });
+    txt(x, 'Fais le tien sur GameAURA', W / 2, H - 70, FONT(600, 32), P.TX2);
+    return new Promise(res => { try { c.toBlob(b => res(b), 'image/png'); } catch (e) { res(null); } });
+  }
+  function lienTop() {
+    const handle = lsGet('gameaura.handle'), pub = lsGet('gameaura.public') === '1';
+    if (session && handle && pub) return location.href.split('#')[0] + '#u/' + handle;
+    return shareLink({ titre: `Top ${db.top.length}`, desc: '', items: db.top });
+  }
+  let partageOuvert = false;
+  async function partagerTop() {
+    if (partageOuvert || db.top.length < 3) return;
+    // les trophées et niveaux gagnés en même temps passent d'abord
+    if (annEnCours || annFile.length || document.querySelector('.ann')) { setTimeout(partagerTop, 700); return; }
+    partageOuvert = true;
+    if (profil) { profil.topPartage = db.top.join(','); persistProfil(); }
+    const ov = document.createElement('div');
+    ov.className = 'ptop';
+    ov.innerHTML = `<div class="ptop-dim" data-ptop-close></div><div class="ptop-in" role="dialog" aria-modal="true" aria-labelledby="ptop-t">
+      <div class="ptop-img"><span class="ptop-load">Préparation de l’image…</span></div>
+      <div class="ptop-t"><h2 id="ptop-t">${db.top.length >= TOP_MAX ? 'Ton top 10 est prêt' : 'Ton top prend forme'}</h2>
+        <p>Envoie-le à tes amis : ils voient ton classement et peuvent faire le leur.</p>
+        <div class="ptop-btns">
+          ${navigator.share ? '<button type="button" class="btn btn-main" data-ptop="share">Partager</button>' : ''}
+          <button type="button" class="btn ${navigator.share ? 'btn-ghost' : 'btn-main'}" data-ptop="lien">Copier le lien</button>
+          <button type="button" class="btn btn-ghost" data-ptop="image">Télécharger l’image</button>
+        </div>
+        <button type="button" class="ptop-plus-tard" data-ptop-close>Plus tard</button>
+      </div></div>`;
+    document.body.appendChild(ov);
+    document.body.classList.add('qr-open');
+    requestAnimationFrame(() => ov.classList.add('on'));
+    play('gold');
+    const fermer = () => { ov.classList.remove('on'); document.body.classList.remove('qr-open'); setTimeout(() => ov.remove(), 250); partageOuvert = false; document.removeEventListener('keydown', esc_); };
+    const esc_ = e => { if (e.key === 'Escape') fermer(); };
+    document.addEventListener('keydown', esc_);
+    let blob = null;
+    imageTop().then(b => {
+      blob = b;
+      const box = ov.querySelector('.ptop-img');
+      if (b) box.innerHTML = `<img src="${URL.createObjectURL(b)}" alt="Image de ton top">`;
+      else { box.innerHTML = '<span class="ptop-load">Image indisponible (jaquettes protégées). Le lien marche quand même.</span>'; const bi = ov.querySelector('[data-ptop="image"]'); if (bi) bi.hidden = true; }
+    });
+    ov.addEventListener('click', async e => {
+      if (e.target.closest('[data-ptop-close]')) return fermer();
+      const b = e.target.closest('[data-ptop]');
+      if (!b) return;
+      const url = lienTop(), texte = `Mon top ${db.top.length} sur GameAURA`;
+      if (b.dataset.ptop === 'lien') {
+        try { await navigator.clipboard.writeText(url); toast('Lien copié. Envoie-le à tes amis.'); play('yes'); }
+        catch (err) { ask({ titre: 'Ton lien', texte: 'Copie-le et envoie-le à tes amis.', valeur: url, copie: true }); }
+      } else if (b.dataset.ptop === 'image') {
+        if (blob) { download(blob, 'gameaura-top.png'); play('yes'); }
+      } else if (b.dataset.ptop === 'share') {
+        const fichier = blob && new File([blob], 'gameaura-top.png', { type: 'image/png' });
+        const data = fichier && navigator.canShare && navigator.canShare({ files: [fichier] }) ? { files: [fichier], text: texte + ' ' + url } : { title: texte, text: texte, url };
+        try { await navigator.share(data); play('yes'); } catch (err) { /* partage annulé */ }
+      }
+    });
+  }
+  document.addEventListener('click', e => { if (e.target.closest('[data-share-top]')) partagerTop(); });
+  // Quand le top vient d'être complété, on propose de le partager (une fois par version du top)
+  let topAvant = null;
+  function verifierTopComplet() {
+    const n = db.top.length;
+    if (topAvant !== null && topAvant < TOP_MAX && n >= TOP_MAX && profil && profil.topPartage !== db.top.join(',')) setTimeout(partagerTop, 1400);
+    topAvant = n;
+  }
 
   /* =====================================================================
      Collections : classements et listes personnelles, partageables par lien
@@ -3779,7 +3968,7 @@
     syncEtat = 'envoi'; peindreSync();
     const p = paquet();
     const { error } = await sb.from('sauvegardes').upsert({ id: session.user.id, donnees: p, maj: new Date(p.maj || Date.now()).toISOString() });
-    if (!error && lsGet(PUB_KEY) === '1') await publierProfil();
+    if (!error) { if (lsGet(PUB_KEY) === '1') await publierProfil(); await publierAvis(); }
     syncEtat = error ? 'erreur' : 'ok';
     if (!error) lsPut('gameaura.sync', String(Date.now()));
     peindreSync();
@@ -3847,7 +4036,7 @@
     const cp = moi ? null : compatibilite(c);
     let suivi = false;
     if (session && !moi) { const r = await sb.from('abonnements').select('suivi').eq('suiveur', session.user.id).eq('suivi', data.id).maybeSingle(); suivi = !!r.data; }
-    const jaq = g => `<li><div class="cover"><div class="cover-empty">${esc(g.t)}</div>${g.c ? `<img src="${esc(g.c)}" alt="" loading="lazy">` : ''}</div><b>${esc(g.t)}</b>${g.n ? `<small>${'★'.repeat(Math.round(g.n))}</small>` : ''}</li>`;
+    const jaq = g => `<li><a class="pub-lien" href="#jeu/${slugJeu(g.t)}"><div class="cover"><div class="cover-empty">${esc(g.t)}</div>${g.c ? `<img src="${esc(g.c)}" alt="" loading="lazy">` : ''}</div><b>${esc(g.t)}</b>${g.n ? `<small>${'★'.repeat(Math.round(g.n))}</small>` : ''}</a></li>`;
     v.innerHTML = `<section class="page pub">
       <header class="pub-head">
         <span class="avatar pub-av"></span>
@@ -3886,7 +4075,7 @@
     const { data: ps } = await sb.from('profils').select('id,pseudo,carte').in('id', ids);
     const items = (ps || []).flatMap(p => (p.carte.recents || []).map(g => ({ ...g, h: p.pseudo, nom: p.carte.pseudo || p.pseudo }))).sort((a, b) => b.a - a.a).slice(0, 40);
     fil.innerHTML = `<div class="amis-liste">${(ps || []).map(p => `<a class="amis-chip" href="#u/${esc(p.pseudo)}">${esc(p.carte.pseudo || p.pseudo)}<small>@${esc(p.pseudo)}</small></a>`).join('')}</div>
-      <ul class="amis-fil">${items.map(g => `<li><a href="#u/${esc(g.h)}">${esc(g.nom)}</a> a joué à <b>${esc(g.t)}</b>${g.n ? ` <span class="amis-note">${'★'.repeat(Math.round(g.n))}</span>` : ''}<small>${g.a ? new Date(g.a).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''}</small></li>`).join('')}</ul>`;
+      <ul class="amis-fil">${items.map(g => `<li><a href="#u/${esc(g.h)}">${esc(g.nom)}</a> a joué à <a class="amis-jeu" href="#jeu/${slugJeu(g.t)}">${esc(g.t)}</a>${g.n ? ` <span class="amis-note">${'★'.repeat(Math.round(g.n))}</span>` : ''}<small>${g.a ? new Date(g.a).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''}</small></li>`).join('')}</ul>`;
   }
 
   /* ---------- Page Compte ---------- */
@@ -3902,30 +4091,36 @@
       <div class="cine-btns"><button type="button" class="btn btn-main" data-export>Télécharger ma sauvegarde</button><label class="btn btn-ghost compte-import">Remettre une sauvegarde<input type="file" accept="application/json,.json" data-import hidden></label></div></div>`;
     if (!sb) {
       v.innerHTML = `<section class="page compte"><header class="page-head"><div><h1>Compte</h1><p>Tes données sont enregistrées sur cet appareil seulement.</p></div></header>${fichier}
-        <div class="cc-box"><h2 class="cc-h">Sauvegarde en ligne</h2><p class="cc-note">Pas encore activée sur ce site.</p></div></section>`;
+        <div class="cc-box"><h2 class="cc-h">Sauvegarde en ligne</h2><p class="cc-note">Pas encore activée sur ce site.</p></div>
+        <p class="lg-liens"><a href="#confidentialite">Confidentialité</a> · <a href="#conditions">Conditions d’utilisation</a></p></section>`;
       return;
     }
     if (!session) {
       v.innerHTML = `<section class="page compte"><header class="page-head"><div><h1>Compte</h1><p>Crée un compte pour ne jamais perdre tes jeux, les retrouver sur tous tes appareils et suivre tes amis.</p></div></header>
         <form class="cc-box compte-form" data-auth autocomplete="on">
+          <div class="oauth" id="oauth" hidden></div>
           <label class="field"><span>Email</span><input name="email" type="email" required autocomplete="email"></label>
           <label class="field"><span>Mot de passe</span><input name="mdp" type="password" required minlength="8" autocomplete="current-password"></label>
           <p class="cnx-err" hidden></p>
           <div class="cine-btns"><button class="btn btn-main" type="submit" data-mode="connexion">Se connecter</button><button class="btn btn-ghost" type="submit" data-mode="inscription">Créer un compte</button></div>
           <p class="cc-note">Ton mot de passe est géré par Supabase, le service de sauvegarde. GameAURA ne le voit jamais.</p>
+          <p class="cc-note">En créant un compte, tu acceptes les <a href="#conditions">conditions d’utilisation</a> et la <a href="#confidentialite">politique de confidentialité</a>.</p>
         </form>${fichier}</section>`;
+      peindreFournisseurs();
       return;
     }
     v.innerHTML = `<section class="page compte"><header class="page-head"><div><h1>Compte</h1><p>Connecté avec ${esc(session.user.email || '')}.</p></div></header>
       <div class="cc-box"><h2 class="cc-h">Sauvegarde en ligne</h2><p class="cc-note">Chaque changement est sauvegardé tout seul quelques secondes après.</p><p class="compte-sync" id="sync-etat"></p>
         <div class="cine-btns"><button type="button" class="btn btn-main" data-sync>Sauvegarder maintenant</button><button type="button" class="btn btn-ghost" data-deco>Se déconnecter</button></div></div>
       <form class="cc-box compte-form" data-public autocomplete="off"><h2 class="cc-h">Profil public</h2>
-        <p class="cc-note">Ton top 10, tes derniers jeux et ta vitrine, visibles par ceux qui ont ton lien. Tes critiques et ton journal restent privés.</p>
+        <p class="cc-note">Ton top 10, tes derniers jeux, ta vitrine, et tes notes et critiques sur la page de chaque jeu, visibles par tous. Ton journal reste privé.</p>
         <label class="field"><span>Ton pseudo public (3 à 20 lettres minuscules, chiffres ou _)</span><input name="h" value="${esc(handle)}" pattern="[a-z0-9_]{3,20}" required spellcheck="false"></label>
         <label class="compte-check"><input type="checkbox" name="pub" ${pub ? 'checked' : ''}> Rendre mon profil visible</label>
         <p class="cnx-err" hidden></p>
         <div class="cine-btns"><button class="btn btn-main" type="submit">Enregistrer</button>${handle && pub ? `<a class="btn btn-ghost" href="#u/${esc(handle)}">Voir mon profil</a><button type="button" class="btn btn-ghost" data-copier-lien="${esc(handle)}">Copier mon lien</button>` : ''}</div>
-      </form>${fichier}</section>`;
+      </form>${fichier}
+      <div class="cc-box compte-danger"><h2 class="cc-h">Supprimer mon compte</h2><p class="cc-note">Efface pour de bon ta sauvegarde en ligne, ton profil public, tes avis et tes abonnements.</p><button type="button" class="btn btn-ghost btn-danger" data-suppr-compte>Supprimer mon compte</button></div>
+      <p class="lg-liens"><a href="#confidentialite">Confidentialité</a> · <a href="#conditions">Conditions d’utilisation</a></p></section>`;
     peindreSync();
   }
 
@@ -3975,6 +4170,7 @@
     const r = await sb.from('profils').upsert({ id: session.user.id, pseudo: h, carte: pub ? carteProfil() : { pseudo: (profil && profil.pseudo) || '', prive: true }, maj: new Date().toISOString() });
     if (r.error) return montrer(/duplicate|unique/i.test(r.error.message) ? 'Ce pseudo est déjà pris. Essaie-en un autre.' : 'Impossible d’enregistrer pour l’instant.');
     lsPut('gameaura.handle', h); lsPut(PUB_KEY, pub ? '1' : '0');
+    publierAvis();
     play('yes'); toast(pub ? 'Profil public enregistré.' : 'Profil privé.');
     render();
   });
@@ -3988,6 +4184,172 @@
       if (['compte', 'amis', 'u'].includes(view)) render();
     });
   }
+
+  /* =====================================================================
+     Page commune d'un jeu : note moyenne, joueurs, tops et critiques de tous les profils publics
+     ===================================================================== */
+  const slugJeu = t => norm(t).replace(/ /g, '-').slice(0, 120);
+  // Publie mes avis (note, critique, place dans le top) quand mon profil est public ; les retire sinon
+  async function publierAvis() {
+    if (!sb || !session) return;
+    const pub = lsGet('gameaura.public') === '1' && lsGet('gameaura.handle');
+    if (!pub) { await sb.from('avis').delete().eq('user_id', session.user.id); return; }
+    const lignes = db.games.filter(g => g.statut === 'joue').map(g => {
+      const r = db.top.indexOf(g.id);
+      return { user_id: session.user.id, jeu: slugJeu(g.titre), titre: g.titre.slice(0, 200), cover: (g.cover || '').startsWith('http') || (g.cover || '').startsWith('img/') ? g.cover.slice(0, 600) : '',
+        note: g.note ? Math.min(5, Math.max(.5, g.note)) : null, critique: (g.critique || '').trim().slice(0, 500), top_rang: r >= 0 && r < 10 ? r + 1 : null, maj: new Date(g.ajout || Date.now()).toISOString() };
+    }).filter(l => l.jeu);
+    const vus = new Set(), uniques = lignes.filter(l => !vus.has(l.jeu) && vus.add(l.jeu));
+    for (let i = 0; i < uniques.length; i += 200) await sb.from('avis').upsert(uniques.slice(i, i + 200), { onConflict: 'user_id,jeu' });
+    const { data } = await sb.from('avis').select('jeu').eq('user_id', session.user.id);
+    const enTrop = (data || []).map(x => x.jeu).filter(j => !vus.has(j));
+    if (enTrop.length) await sb.from('avis').delete().eq('user_id', session.user.id).in('jeu', enTrop);
+  }
+
+  let jeuVu = null;
+  async function renderJeu(v) {
+    const slug = jeuVu;
+    const moi = db.games.find(g => slugJeu(g.titre) === slug);
+    const entete = (titre, cover, annee) => `<header class="jp-head">
+        <div class="jp-cover"><div class="cover-empty">${esc(titre)}</div>${cover ? `<img src="${esc(cover)}" alt="">` : ''}</div>
+        <div class="jp-id"><p class="kicker">Page du jeu</p><h1>${esc(titre)}</h1>${annee ? `<p class="jp-an">${annee}</p>` : ''}
+          <div class="jp-acts">${moi ? `<button type="button" class="btn btn-ghost" data-ouvrir-jeu="${esc(moi.id)}">Ma fiche</button>` : `<button type="button" class="btn btn-main" data-ajout-jeu>Ajouter à mes jeux</button>`}
+          <button type="button" class="btn btn-ghost" data-copier-jeu>Copier le lien</button></div></div>
+      </header>`;
+    v.innerHTML = `<section class="page jp">${entete(moi ? moi.titre : slug.replace(/-/g, ' '), moi && moi.cover, moi && moi.annee)}<p class="pf-src">Chargement des avis…</p></section>`;
+    if (!sb) { v.querySelector('.pf-src').textContent = 'Les avis des autres joueurs demandent la sauvegarde en ligne, pas encore activée sur ce site.'; return; }
+    const { data, error } = await sb.from('avis').select('note,critique,top_rang,maj,titre,cover,profils(pseudo,carte->>pseudo)').eq('jeu', slug).order('maj', { ascending: false }).limit(300);
+    if (view !== 'jeu' || jeuVu !== slug) return;
+    if (error) { v.querySelector('.pf-src').textContent = 'Impossible de charger les avis pour l’instant.'; return; }
+    const avis = data || [];
+    const ref = avis.find(a => a.cover) || avis[0];
+    const titre = moi ? moi.titre : ref ? ref.titre : slug.replace(/-/g, ' ');
+    const notes = avis.filter(a => a.note).map(a => +a.note);
+    const moy = notes.length ? notes.reduce((s, n) => s + n, 0) / notes.length : 0;
+    const dist = [1, 2, 3, 4, 5].map(k => notes.filter(n => Math.ceil(n) === k).length), maxD = Math.max(1, ...dist);
+    const tops = avis.filter(a => a.top_rang), n1 = avis.filter(a => a.top_rang === 1).length;
+    const crit = avis.filter(a => a.critique).slice(0, 30);
+    const nom = a => (a.profils && (a.profils.pseudo || '')) || '';
+    v.innerHTML = `<section class="page jp">${entete(titre, (moi && moi.cover) || (ref && ref.cover), moi && moi.annee)}
+      <div class="jp-stats">
+        <div class="cc-box jp-moy"><small>Note moyenne</small><b>${notes.length ? moy.toFixed(1).replace('.', ',') : '–'}</b><span>${notes.length ? `${notes.length} note${notes.length > 1 ? 's' : ''}` : 'Pas encore de note'}</span>
+          ${notes.length ? `<div class="jp-dist">${dist.map((d, i) => `<i style="--h:${Math.round(d / maxD * 100)}%" title="${i + 1} étoile${i ? 's' : ''} : ${d}"></i>`).join('')}</div>` : ''}</div>
+        <div class="cc-box"><small>Joueurs</small><b>${avis.length}</b><span>${avis.length > 1 ? 'joueurs l’ont joué' : avis.length ? 'joueur l’a joué' : 'Personne pour l’instant'}</span></div>
+        <div class="cc-box"><small>Dans les tops</small><b>${tops.length}</b><span>${n1 ? `dont ${n1} en n°1` : tops.length ? 'dans un top 10' : 'Dans aucun top pour l’instant'}</span></div>
+      </div>
+      <h2 class="tro-t">Critiques</h2>
+      ${crit.length ? `<ul class="jp-crit">${crit.map(a => `<li><div class="jp-crit-h"><a href="#u/${esc(nom(a))}">@${esc(nom(a))}</a>${a.note ? `<span class="amis-note">${stars(+a.note)}</span>` : ''}${a.top_rang ? `<em>n°${a.top_rang} de son top</em>` : ''}</div><p>${esc(a.critique)}</p></li>`).join('')}</ul>`
+        : '<p class="pf-src">Aucune critique publique pour ce jeu. Sois le premier : note-le et écris un avis, avec un profil public.</p>'}
+    </section>`;
+    document.title = `${titre} · GameAURA`;
+  }
+  document.addEventListener('click', async e => {
+    const o = e.target.closest('[data-ouvrir-jeu]');
+    if (o) return openGame(o.dataset.ouvrirJeu);
+    if (e.target.closest('[data-copier-jeu]')) {
+      const url = location.href.split('#')[0] + '#jeu/' + jeuVu;
+      try { await navigator.clipboard.writeText(url); toast('Lien copié.'); } catch (err) { ask({ titre: 'Lien du jeu', valeur: url, copie: true }); }
+      return;
+    }
+    if (e.target.closest('[data-ajout-jeu]')) {
+      const t = $('.jp h1') && $('.jp h1').textContent, im = $('.jp-cover img');
+      if (t) { add({ titre: t, cover: im ? im.getAttribute('src') : '' }); render(); }
+    }
+  });
+
+  /* =====================================================================
+     Pages légales et suppression du compte
+     ===================================================================== */
+  function renderLegal(v, quoi) {
+    const maj = '1er décembre 2026';
+    const conf = `<h1>Confidentialité</h1><p class="lg-maj">Dernière mise à jour : ${maj}</p>
+      <h2>En bref</h2><p>GameAURA sert à garder la liste de tes jeux. Sans compte, tout reste dans ton navigateur et rien n’est envoyé à un serveur. Avec un compte, tes données sont sauvegardées en ligne pour que tu les retrouves partout. On ne vend rien, on n’affiche pas de publicité et on ne te suit pas d’un site à l’autre.</p>
+      <h2>Ce qui est enregistré</h2>
+      <ul><li><b>Sans compte</b> : tes jeux, notes, critiques, journal, profil (pseudo, avatar, thème, consoles), cartes et réglages, dans le stockage de ton navigateur (localStorage). Ils ne quittent pas ton appareil.</li>
+      <li><b>Avec un compte</b> : ton adresse email et ton mot de passe, gérés par Supabase (le mot de passe est chiffré, GameAURA ne le voit jamais), et une copie de tes données ci-dessus, lisible par toi seul.</li>
+      <li><b>Profil public</b> (seulement si tu l’actives) : ton pseudo public, ton avatar, ton niveau, ton top 10, tes derniers jeux, ta vitrine de cartes, et tes notes, critiques et places dans le top pour chaque jeu joué. Ces informations sont visibles par tout le monde, sur ta page et sur la page de chaque jeu.</li>
+      <li><b>Connexion avec Google ou Discord</b> : on reçoit seulement ton adresse email et l’identifiant de ton compte, pour te reconnaître.</li></ul>
+      <h2>Où sont les données</h2><p>Le site est hébergé par GitHub Pages (GitHub, Inc.). Les comptes et sauvegardes sont stockés chez Supabase (Supabase, Inc.). Ces services peuvent traiter des données hors de l’Union européenne, avec les garanties prévues par leurs conditions.</p>
+      <h2>Services tiers contactés par ton navigateur</h2><ul><li>Steam (jaquettes) et Wikimedia (jaquettes et recherche de jeux) : ton navigateur leur demande des images ou des résultats, ce qui leur transmet ton adresse IP. Le texte tapé dans la recherche est envoyé à Wikipédia quand le jeu n’est pas dans nos listes.</li>
+      <li>Import Steam, Xbox ou PlayStation : seulement si tu le lances, et uniquement depuis le serveur local décrit dans Connexions.</li></ul>
+      <h2>Cookies</h2><p>Aucun cookie publicitaire ou de mesure d’audience. Le site utilise le stockage du navigateur pour fonctionner (tes données, ta session de connexion, la langue).</p>
+      <h2>Combien de temps</h2><p>Tant que ton compte existe. Si tu le supprimes, tout est effacé immédiatement de la base : sauvegarde, profil public, avis et abonnements.</p>
+      <h2>Tes droits</h2><p>Tu peux à tout moment télécharger tes données (Compte, « Télécharger ma sauvegarde »), les corriger dans le site, rendre ton profil privé ou supprimer ton compte (Compte, « Supprimer mon compte »). Pour toute autre demande : <a href="https://github.com/Yukouf/GameAURA/issues" target="_blank" rel="noopener">github.com/Yukouf/GameAURA/issues</a>. Tu peux aussi saisir la CNIL (cnil.fr).</p>`;
+    const cgu = `<h1>Conditions d’utilisation</h1><p class="lg-maj">Dernière mise à jour : ${maj}</p>
+      <h2>Le service</h2><p>GameAURA est un carnet de jeux vidéo gratuit : liste de jeux, top 10, critiques, trophées, cartes à collectionner et profils publics. Il est fourni tel quel, sans garantie de disponibilité, et peut évoluer ou s’arrêter.</p>
+      <h2>Ton compte</h2><p>Tu dois avoir au moins 15 ans pour créer un compte, ou l’accord d’un parent. Tu es responsable de ton mot de passe. Un compte par personne.</p>
+      <h2>Ce que tu publies</h2><p>Ton pseudo, ton avatar et tes critiques publiques doivent respecter la loi et les autres : pas d’insultes, de harcèlement, de contenu haineux, sexuel ou illégal, pas d’usurpation d’identité, pas de spam. Les contenus qui ne respectent pas ces règles peuvent être retirés et le compte fermé.</p><p>Tu restes propriétaire de tes critiques. En les rendant publiques, tu autorises GameAURA à les afficher sur le site.</p>
+      <h2>Jeux, jaquettes et personnages</h2><p>Les jeux, leurs jaquettes et leurs personnages appartiennent à leurs éditeurs. GameAURA n’est affilié à aucun d’eux. Les cartes à collectionner sont gratuites, sans achat ni valeur marchande, et ne peuvent pas être échangées contre de l’argent.</p>
+      <h2>Responsabilité</h2><p>Garde une sauvegarde de tes données (Compte, « Télécharger ma sauvegarde ») : GameAURA ne peut pas garantir qu’aucune donnée ne sera jamais perdue.</p>
+      <h2>Contact</h2><p><a href="https://github.com/Yukouf/GameAURA/issues" target="_blank" rel="noopener">github.com/Yukouf/GameAURA/issues</a></p>`;
+    const confEn = `<h1>Privacy</h1><p class="lg-maj">Last updated: December 1, 2026</p>
+      <h2>In short</h2><p>GameAURA keeps the list of your games. Without an account, everything stays in your browser and nothing is sent to a server. With an account, your data is backed up online so you can find it anywhere. We don’t sell anything, show ads or track you across sites.</p>
+      <h2>What is stored</h2>
+      <ul><li><b>Without an account</b>: your games, ratings, reviews, journal, profile (username, avatar, theme, consoles), cards and settings, in your browser’s storage (localStorage). They never leave your device.</li>
+      <li><b>With an account</b>: your email address and password, handled by Supabase (the password is encrypted, GameAURA never sees it), and a copy of the data above, readable by you only.</li>
+      <li><b>Public profile</b> (only if you turn it on): your public username, avatar, level, top 10, recent games, card showcase, and your ratings, reviews and top positions for each game played. This is visible to everyone, on your page and on each game’s page.</li>
+      <li><b>Signing in with Google or Discord</b>: we only receive your email address and account ID, to recognize you.</li></ul>
+      <h2>Where the data lives</h2><p>The site is hosted by GitHub Pages (GitHub, Inc.). Accounts and backups are stored by Supabase (Supabase, Inc.). These services may process data outside the European Union, with the safeguards set out in their terms.</p>
+      <h2>Third-party services your browser contacts</h2><ul><li>Steam (covers) and Wikimedia (covers and game search): your browser asks them for images or results, which shares your IP address with them. The text you type in search is sent to Wikipedia when the game isn’t in our lists.</li>
+      <li>Steam, Xbox or PlayStation import: only if you start it, and only through the local server described in Connections.</li></ul>
+      <h2>Cookies</h2><p>No advertising or analytics cookies. The site uses browser storage to work (your data, your sign-in session, the language).</p>
+      <h2>How long</h2><p>As long as your account exists. If you delete it, everything is erased from the database immediately: backup, public profile, reviews and follows.</p>
+      <h2>Your rights</h2><p>At any time you can download your data (Account, “Download my backup”), correct it on the site, make your profile private or delete your account (Account, “Delete my account”). For anything else: <a href="https://github.com/Yukouf/GameAURA/issues" target="_blank" rel="noopener">github.com/Yukouf/GameAURA/issues</a>. You can also contact your data protection authority (CNIL in France).</p>`;
+    const cguEn = `<h1>Terms of use</h1><p class="lg-maj">Last updated: December 1, 2026</p>
+      <h2>The service</h2><p>GameAURA is a free video game journal: game lists, top 10, reviews, trophies, collectible cards and public profiles. It is provided as is, with no guarantee of availability, and may change or stop.</p>
+      <h2>Your account</h2><p>You must be at least 15 to create an account, or have a parent’s consent. You are responsible for your password. One account per person.</p>
+      <h2>What you publish</h2><p>Your username, avatar and public reviews must respect the law and other people: no insults, harassment, hateful, sexual or illegal content, no impersonation, no spam. Content that breaks these rules may be removed and the account closed.</p><p>You keep ownership of your reviews. By making them public, you allow GameAURA to display them on the site.</p>
+      <h2>Games, covers and characters</h2><p>Games, their covers and characters belong to their publishers. GameAURA is not affiliated with any of them. Collectible cards are free, with no purchases or market value, and cannot be exchanged for money.</p>
+      <h2>Liability</h2><p>Keep a backup of your data (Account, “Download my backup”): GameAURA cannot guarantee that no data will ever be lost.</p>
+      <h2>Contact</h2><p><a href="https://github.com/Yukouf/GameAURA/issues" target="_blank" rel="noopener">github.com/Yukouf/GameAURA/issues</a></p>`;
+    const en = window.GA_LANG === 'en';
+    v.innerHTML = `<section class="page legal" ${en ? 'data-notr' : ''}>${quoi === 'conditions' ? (en ? cguEn : cgu) : (en ? confEn : conf)}
+      <p class="lg-liens"><a href="#confidentialite">${en ? 'Privacy' : 'Confidentialité'}</a> · <a href="#conditions">${en ? 'Terms of use' : 'Conditions d’utilisation'}</a> · <a href="#compte">${en ? 'Account' : 'Compte'}</a></p></section>`;
+  }
+  const renderConfidentialite = v => renderLegal(v, 'confidentialite');
+  const renderConditions = v => renderLegal(v, 'conditions');
+
+  async function supprimerCompte() {
+    if (!sb || !session) return;
+    const ok = await ask({ titre: 'Supprimer ton compte ?', texte: 'Ta sauvegarde en ligne, ton profil public, tes avis et tes abonnements seront effacés pour de bon. Les données de cet appareil restent, tu pourras les supprimer à part.', ok: 'Supprimer mon compte', danger: true });
+    if (!ok) return;
+    const { error } = await sb.rpc('supprimer_mon_compte');
+    if (error) { toast('La suppression a échoué. Réessaie, ou écris-nous depuis la page Confidentialité.'); return; }
+    await sb.auth.signOut();
+    ['gameaura.handle', 'gameaura.public', 'gameaura.sync'].forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* rien */ } });
+    toast('Compte supprimé. Tes données restent sur cet appareil.');
+    render();
+  }
+  document.addEventListener('click', e => { if (e.target.closest('[data-suppr-compte]')) supprimerCompte(); });
+
+  /* ---------- Connexion avec Google ou Discord ---------- */
+  let fournisseurs = null;
+  async function chargerFournisseurs() {
+    if (!sb || fournisseurs) return fournisseurs;
+    try {
+      const r = await fetch(CFG.supabaseUrl + '/auth/v1/settings', { headers: { apikey: CFG.supabaseKey } });
+      const d = await r.json();
+      fournisseurs = { google: !!(d.external && d.external.google), discord: !!(d.external && d.external.discord) };
+    } catch (e) { fournisseurs = { google: false, discord: false }; }
+    return fournisseurs;
+  }
+  async function peindreFournisseurs() {
+    const box = $('#oauth');
+    if (!box) return;
+    const f = await chargerFournisseurs();
+    if (!f || (!f.google && !f.discord)) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = `${f.google ? '<button type="button" class="btn btn-oauth" data-oauth="google"><span class="oa-ic oa-g" aria-hidden="true">G</span>Continuer avec Google</button>' : ''}
+      ${f.discord ? '<button type="button" class="btn btn-oauth" data-oauth="discord"><span class="oa-ic oa-d" aria-hidden="true"></span>Continuer avec Discord</button>' : ''}
+      <p class="oauth-ou"><span>ou avec ton email</span></p>`;
+  }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-oauth]');
+    if (!b || !sb) return;
+    b.disabled = true;
+    const { error } = await sb.auth.signInWithOAuth({ provider: b.dataset.oauth, options: { redirectTo: location.href.split('#')[0] + '#compte' } });
+    if (error) { b.disabled = false; toast('Connexion impossible pour l’instant.'); }
+  });
 
   /* =====================================================================
      Connexions : récupérer automatiquement les jeux joués sur Steam, Xbox, PlayStation.
@@ -4245,7 +4607,7 @@
     if (ov) { ov.classList.remove('on'); setTimeout(() => ov.remove(), 250); }
     document.body.classList.remove('qr-open');
     animateNext = true; render();
-    if (d && d.placed) toast(`${d.placed} jeu${d.placed > 1 ? 'x' : ''} placé${d.placed > 1 ? 's' : ''} dans ton top.`);
+    if (d && d.placed) { toast(`${d.placed} jeu${d.placed > 1 ? 'x' : ''} placé${d.placed > 1 ? 's' : ''} dans ton top.`); if (db.top.length >= 5 && profil && profil.topPartage !== db.top.join(',')) setTimeout(partagerTop, 900); }
     else if (done) toast('Aucun changement : ton top reste le même.');
   }
   function choose(k) {
@@ -4511,6 +4873,8 @@
   function intro(done) {
     let seen = false;
     try { seen = sessionStorage.getItem(INTRO_KEY) === '1'; } catch (e) { /* navigation privée */ }
+    // L'intro accueille les nouveaux venus ; un joueur qui a déjà un profil arrive directement sur ses jeux
+    try { if (localStorage.getItem(PKEY)) seen = true; } catch (e) { /* navigation privée */ }
     if (seen || reduceMotion.matches) return done();
     try { sessionStorage.setItem(INTRO_KEY, '1'); } catch (e) { /* rien */ }
     // Jaquettes : celles du top, complétées par des jeux connus
