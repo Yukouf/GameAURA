@@ -7,8 +7,11 @@
 <title>GameAURA</title>
 <script>try { if (!localStorage.getItem('ludotheque.profil')) document.documentElement.classList.add('first'); } catch (e) {}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0b0a'/%3E%3Cpath d='M21.6 10.6A7.6 7.6 0 1 0 22.6 18.4h-6.4' fill='none' stroke='%23f2efe8' stroke-width='3.2'/%3E%3Crect x='23.4' y='22' width='3.4' height='3.4' fill='%23ff5b35'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/app/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preload" href="fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=101">
+<link rel="stylesheet" href="style.css?v=103">
 </head>
 <body>
 
@@ -56,23 +59,26 @@
     <svg class="ico side-me-chev" aria-hidden="true"><use href="#i-right"/></svg>
   </a>
   <nav class="side-nav" aria-label="Sections">
-    <a href="#top" data-view="top"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span class="lbl">Bibliothèque</span></a>
+    <a href="#top" data-view="top"><svg class="ico" aria-hidden="true"><use href="#i-bars"/></svg><span class="lbl">Top 10</span><span class="cnt" data-count="top"></span></a>
     <a href="#joues" data-view="joues"><svg class="ico" aria-hidden="true"><use href="#i-pad"/></svg><span class="lbl">Joués</span><span class="cnt" data-count="joues"></span></a>
     <a href="#a-jouer" data-view="a-jouer"><svg class="ico" aria-hidden="true"><use href="#i-mark"/></svg><span class="lbl">À jouer</span><span class="cnt" data-count="a-jouer"></span></a>
     <a href="#collections" data-view="collections"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg><span class="lbl">Collections</span><span class="cnt" data-count="collections"></span></a>
     <a href="#cartes" data-view="cartes"><svg class="ico" aria-hidden="true"><use href="#i-cards"/></svg><span class="lbl">Cartes</span><span class="cnt" data-count="cartes"></span></a>
+    <a href="#amis" data-view="amis"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg><span class="lbl">Amis</span></a>
     <hr class="side-sep">
     <a href="#decouvrir" data-view="decouvrir"><svg class="ico" aria-hidden="true"><use href="#i-compass"/></svg><span class="lbl">Découvrir</span><svg class="ico side-go" aria-hidden="true"><use href="#i-right"/></svg></a>
     <button type="button" class="side-more" aria-expanded="false" aria-controls="side-more-list"><span class="side-more-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lbl">Plus</span><svg class="ico side-more-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <div class="side-more-list" id="side-more-list" hidden>
+      <a href="#compte" data-view="compte"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg><span class="lbl">Compte et sauvegarde</span></a>
       <a href="#critiques" data-view="critiques"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg><span class="lbl">Critiques</span><span class="cnt" data-count="critiques"></span></a>
-      <a href="#journal" data-view="journal"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span class="lbl">Journal</span></a>
-      <a href="#wrapped" data-view="wrapped"><svg class="ico" aria-hidden="true"><use href="#i-bars"/></svg><span class="lbl">Ton année</span></a>
+      <a href="#journal" data-view="journal" data-min="5"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span class="lbl">Journal</span></a>
+      <a href="#wrapped" data-view="wrapped" data-min="5"><svg class="ico" aria-hidden="true"><use href="#i-bars"/></svg><span class="lbl">Ton année</span></a>
       <a href="#trophees" data-view="trophees"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg><span class="lbl">Trophées</span><span class="cnt" data-count="trophees"></span></a>
-      <a href="#defis" data-view="defis"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg><span class="lbl">Défis du mois</span></a>
+      <a href="#defis" data-view="defis" data-min="5"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg><span class="lbl">Défis du mois</span></a>
       <a href="#connexions" data-view="connexions"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg><span class="lbl">Importer mes jeux</span></a>
       <button type="button" data-profil><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg><span class="lbl">Modifier mon profil</span></button>
       <button type="button" data-sound aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#i-sound"/></svg><span class="lbl">Sons</span></button>
+      <button type="button" data-lang-switch data-notr><svg class="ico" aria-hidden="true"><use href="#i-compass"/></svg><span class="lbl" data-notr>English</span></button>
     </div>
   </nav>
 </aside>
@@ -93,11 +99,11 @@
   <div class="me">
     <button type="button" class="me-btn" id="me-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="me-menu"><span class="me-av"><span class="avatar" data-avatar></span><span class="me-lvn" data-lv-n aria-hidden="true"></span></span><span class="me-txt"><b data-pseudo></b><span class="me-lv"><small data-lv></small><i><em data-lv-bar></em></i></span></span><svg class="ico me-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <div class="me-menu" id="me-menu" role="menu" hidden>
+      <a role="menuitem" href="#compte"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg>Compte et sauvegarde</a>
       <a role="menuitem" href="#profil"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>Voir mon profil</a>
-      <a role="menuitem" href="#cartes"><svg class="ico" aria-hidden="true"><use href="#i-cards"/></svg>Cartes</a>
-  <a role="menuitem" href="#trophees"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg>Trophées et niveau</a>
+      <a role="menuitem" href="#trophees"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg>Trophées et niveau</a>
       <a role="menuitem" href="#connexions"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg>Importer mes jeux</a>
-      <a role="menuitem" href="#defis"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg>Défis du mois</a>
+      <a role="menuitem" href="#defis" data-min="5"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg>Défis du mois</a>
       <button type="button" role="menuitem" data-profil><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg>Modifier mon profil</button>
       <button type="button" role="menuitem" data-sound aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#i-sound"/></svg>Sons</button>
     </div>
@@ -114,12 +120,16 @@
 </nav>
 <div class="more-sheet" id="more-sheet" role="menu" hidden>
   <a role="menuitem" href="#critiques"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg>Critiques</a>
-  <a role="menuitem" href="#journal"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Journal</a>
-  <a role="menuitem" href="#wrapped"><svg class="ico" aria-hidden="true"><use href="#i-bars"/></svg>Ton année</a>
+  <a role="menuitem" href="#journal" data-min="5"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Journal</a>
+  <a role="menuitem" href="#wrapped" data-min="5"><svg class="ico" aria-hidden="true"><use href="#i-bars"/></svg>Ton année</a>
   <a role="menuitem" href="#collections"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>Collections</a>
+  <a role="menuitem" href="#amis"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>Amis</a>
+  <a role="menuitem" href="#compte"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg>Compte et sauvegarde</a>
+  <a role="menuitem" href="#cartes"><svg class="ico" aria-hidden="true"><use href="#i-cards"/></svg>Cartes</a>
   <a role="menuitem" href="#trophees"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg>Trophées</a>
-  <a role="menuitem" href="#defis"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg>Défis du mois</a>
+  <a role="menuitem" href="#defis" data-min="5"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg>Défis du mois</a>
   <a role="menuitem" href="#connexions"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg>Importer mes jeux</a>
+  <button type="button" role="menuitem" data-lang-switch data-notr><svg class="ico" aria-hidden="true"><use href="#i-compass"/></svg><span data-notr>English</span></button>
 </div>
 
 <main class="wrap">
@@ -162,6 +172,7 @@
     <div class="onb-top">
       <span class="brand"><span class="brand-full">Game<b>AURA</b></span></span>
       <ol class="onb-steps" aria-label="Étapes"><li></li><li></li><li></li></ol>
+      <button type="button" class="onb-lang" data-lang-switch data-notr><span data-notr>English</span></button>
     </div>
 
     <section class="onb-step" data-step="1">
@@ -306,11 +317,15 @@
 <script src="consoles.js?v=86"></script>
 <script src="genres.js?v=42"></script>
 <script src="decouverte.js?v=73"></script>
+<script src="lang-en.js?v=2"></script>
+<script src="i18n.js?v=4"></script>
+<script src="config.js?v=1"></script>
+<script src="vendor/supabase.js?v=2.119.0"></script>
 <script src="vendor/gsap.min.js?v=3.15.1"></script>
 <script src="vendor/ScrollTrigger.min.js?v=3.15.1"></script>
 <script src="vendor/fluid-orb.js?v=2"></script>
 <script src="motion.js?v=1"></script>
 <script src="cartes.js?v=4"></script>
-<script src="app.js?v=105"></script>
+<script src="app.js?v=108"></script>
 </body>
 </html>

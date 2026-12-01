@@ -7,9 +7,7 @@
 
 Your video game journal: the games you've played, your top 10, your reviews, your trophies and a collection of character cards.
 
-Built with HTML, CSS and JavaScript, no framework. Everything is saved in the browser (localStorage): no account, nothing is sent to a server.
-
-The interface is in French.
+Built with HTML, CSS and JavaScript, no framework, in French and English. Data stays in the browser, with an optional account to back it up online and follow friends (Supabase). The app installs on a phone and works offline.
 
 ![Top 10](captures/07-top.jpg)
 
@@ -22,6 +20,7 @@ The interface is in French.
 - **Trophies, levels and avatar frames**, plus monthly challenges.
 - **Your year**: an animated recap, exportable as a video or an image.
 - **Import**: Steam (official sign-in), Xbox, PlayStation, or a plain list of titles for Switch and everything else.
+- **Account and friends** (when online backup is enabled): automatic backup, a public profile with a link (`#u/username`), a taste-match percentage, and a feed of what the people you follow are playing. Without an account, back up to a file.
 - **Motion**: GSAP for page entrances, counters, scroll reveals and the capsule opening. Respects the reduced-motion setting.
 
 ## Screenshots
@@ -58,15 +57,26 @@ Without the server, the site also works by opening `index.html`, except the Stea
 
 The Steam key entered in Connexions is kept in `.cles.json`, which is never sent to the browser or to GitHub.
 
+## Enabling online backup (optional)
+
+1. Create a free project on [supabase.com](https://supabase.com).
+2. In **SQL Editor**, paste the content of `supabase.sql` and run it.
+3. In **Project Settings > API**, copy the project URL and the `anon public` key into `config.js`.
+
+The `anon` key is meant to be public: the database rules in `supabase.sql` protect each user's data.
+
 ## Files
 
 - `index.html`, `style.css`, `app.js`: the site.
 - `motion.js`: GSAP animations.
+- `i18n.js`, `lang-en.js`: the English version.
+- `config.js`, `supabase.sql`: online backup.
+- `sw.js`, `manifest.webmanifest`: installable, offline app.
 - `catalogue.js`: Steam games for search.
 - `decouverte.js`: suggested games per console, with cover and year.
 - `cartes.js`: card series. Character portraits can be added in `img/cartes/`.
 - `consoles.js`, `genres.js`: consoles and genres.
-- `vendor/`: GSAP 3.15.1, ScrollTrigger and Fluid Orb.
+- `vendor/`: GSAP 3.15.1, ScrollTrigger, Fluid Orb and Supabase JS 2.119.
 - `serve.py`: small local server for game import.
 
 ## Credits

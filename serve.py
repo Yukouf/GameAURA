@@ -208,6 +208,8 @@ class Gestion(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         chemin = self.path.split('?')[0]
+        if chemin == '/':                                   # ce serveur est celui de GameAURA : la racine ouvre le site
+            self.send_response(302); self.send_header('Location', '/jeux/'); self.end_headers(); return
         if chemin == '/jeux/api/ping':
             return self.envoyer(200, {'ok': True})
         if chemin == '/jeux/api/steam/connexion':          # envoie vers la page de connexion officielle de Steam

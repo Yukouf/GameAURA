@@ -7,7 +7,7 @@
 
 Ton carnet de jeux vidéo : les jeux auxquels tu as joué, ton top 10, tes avis, tes trophées et une collection de cartes de personnages.
 
-Site en HTML, CSS et JavaScript, sans framework. Tout est enregistré dans le navigateur (localStorage) : pas de compte, rien n'est envoyé sur un serveur.
+Site en HTML, CSS et JavaScript, sans framework, en français et en anglais. Les données restent dans le navigateur, avec en option un compte pour les sauvegarder en ligne et suivre ses amis (Supabase). L'appli s'installe sur téléphone et marche hors ligne.
 
 ![Top 10](captures/07-top.jpg)
 
@@ -20,6 +20,7 @@ Site en HTML, CSS et JavaScript, sans framework. Tout est enregistré dans le na
 - **Trophées, niveaux et cadres d'avatar**, défis du mois.
 - **Ton année** : un récapitulatif animé, exportable en vidéo ou en image.
 - **Import** : Steam (connexion officielle), Xbox, PlayStation, ou une simple liste de titres pour la Switch et le reste.
+- **Compte et amis** (si la sauvegarde en ligne est activée) : sauvegarde automatique, profil public avec un lien (`#u/pseudo`), pourcentage de goûts en commun, fil des derniers jeux des gens suivis. Sans compte, sauvegarde dans un fichier.
 - **Animations** : GSAP pour les entrées de page, les compteurs, les apparitions au défilement et l'ouverture des capsules. Respecte le réglage « réduire les animations ».
 
 ## Captures
@@ -56,15 +57,26 @@ Sans le serveur, le site marche aussi en ouvrant `index.html`, sauf l'import Ste
 
 La clé Steam saisie dans Connexions est gardée dans `.cles.json`, qui n'est jamais envoyé au navigateur ni sur GitHub.
 
+## Activer la sauvegarde en ligne (facultatif)
+
+1. Crée un projet gratuit sur [supabase.com](https://supabase.com).
+2. Dans **SQL Editor**, colle le contenu de `supabase.sql` et lance-le.
+3. Dans **Project Settings > API**, copie l'adresse du projet et la clé `anon public` dans `config.js`.
+
+La clé `anon` est faite pour être visible : ce sont les règles de la base (`supabase.sql`) qui protègent les données de chacun.
+
 ## Fichiers
 
 - `index.html`, `style.css`, `app.js` : le site.
 - `motion.js` : les animations GSAP.
+- `i18n.js`, `lang-en.js` : la version anglaise.
+- `config.js`, `supabase.sql` : la sauvegarde en ligne.
+- `sw.js`, `manifest.webmanifest` : l'appli installable et hors ligne.
 - `catalogue.js` : jeux Steam pour la recherche.
 - `decouverte.js` : jeux proposés par console, avec jaquette et année.
 - `cartes.js` : les séries de cartes. Les portraits de personnages peuvent être ajoutés dans `img/cartes/`.
 - `consoles.js`, `genres.js` : consoles et genres.
-- `vendor/` : GSAP 3.15.1, ScrollTrigger et Fluid Orb.
+- `vendor/` : GSAP 3.15.1, ScrollTrigger, Fluid Orb et Supabase JS 2.119.
 - `serve.py` : petit serveur local pour l'import des jeux.
 
 ## Crédits

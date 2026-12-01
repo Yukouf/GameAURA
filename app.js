@@ -197,7 +197,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
-  const VIEWS = { top: 'Top', joues: 'Joués', 'a-jouer': 'À jouer', critiques: 'Critiques', decouvrir: 'Découvrir', profil: 'Profil', journal: 'Journal', wrapped: 'Ton année', collections: 'Collections', collection: 'Collection', partage: 'Collection partagée', trophees: 'Trophées', cartes: 'Cartes', defis: 'Défis du mois', connexions: 'Connexions' };
+  const VIEWS = { top: 'Top', joues: 'Joués', 'a-jouer': 'À jouer', critiques: 'Critiques', decouvrir: 'Découvrir', profil: 'Profil', journal: 'Journal', wrapped: 'Ton année', collections: 'Collections', collection: 'Collection', partage: 'Collection partagée', trophees: 'Trophées', cartes: 'Cartes', amis: 'Amis', compte: 'Compte', u: 'Profil public', defis: 'Défis du mois', connexions: 'Connexions' };
   let view = 'top';
   const TOP_MAX = 10; // le top va de 1 à 10
   const topFull = () => db.top.length >= TOP_MAX;
@@ -475,6 +475,8 @@
     const all = db.games.filter(visible), played = all.filter(g => g.statut === 'joue');
     const counts = { trophees: `${Object.keys((profil && profil.trophees) || {}).length}/${TROPHEES.length}`, top: topIds().length, joues: played.length, 'a-jouer': all.filter(g => g.statut === 'a-jouer').length, critiques: played.filter(g => g.critique && g.critique.trim()).length, collections: (db.collections || []).length || '' };
     document.querySelectorAll('[data-count]').forEach(el => { el.textContent = counts[el.dataset.count] ?? ''; });
+    // Journal, Ton année et Défis apparaissent quand on a joué assez de jeux pour qu'ils aient du sens
+    document.querySelectorAll('[data-min]').forEach(el => { el.hidden = played.length < +el.dataset.min && view !== el.getAttribute('href').slice(1); });
     renderConsolebar();
     updateCounts();
     paintLevel();
@@ -506,7 +508,7 @@
 
     refreshCounts();
     refreshCapsBadge();
-    const SPECIAL = { decouvrir: renderSwipe, profil: renderProfil, journal: renderJournal, wrapped: renderWrapped, collections: renderCollections, collection: renderCollection, partage: renderShared, trophees: renderTrophees, cartes: renderCartes, defis: renderDefis, connexions: renderConnexions };
+    const SPECIAL = { decouvrir: renderSwipe, profil: renderProfil, journal: renderJournal, wrapped: renderWrapped, collections: renderCollections, collection: renderCollection, partage: renderShared, trophees: renderTrophees, cartes: renderCartes, amis: renderAmis, compte: renderCompte, u: renderProfilPublic, defis: renderDefis, connexions: renderConnexions };
     $('#hero').hidden = !!SPECIAL[view];
     $('#consolebar').hidden = $('#consolebar').hidden || (SPECIAL[view] && view !== 'decouvrir');
     $('#reco-btn').hidden = view !== 'a-jouer';
@@ -643,13 +645,14 @@
     else update();
   }
   function route() {
-    const h = location.hash.slice(1), before = view + (colId || '');
+    const h = location.hash.slice(1), before = view + (colId || '') + (profilVu || '');
     if (h.startsWith('collection/')) { view = 'collection'; colId = decodeURIComponent(h.slice(11)); }
     else if (h.startsWith('partage=')) { view = 'partage'; sharedData = h.slice(8); }
-    else { const hv = h.split('?')[0]; view = VIEWS[hv] && hv !== 'collection' && hv !== 'partage' ? hv : 'top'; }
+    else if (h.startsWith('u/')) { view = 'u'; profilVu = decodeURIComponent(h.slice(2)).toLowerCase(); }
+    else { const hv = h.split('?')[0]; view = VIEWS[hv] && hv !== 'collection' && hv !== 'partage' && hv !== 'u' ? hv : 'top'; }
     closeSugg();
     animateNext = true;
-    if (before !== view + (colId || '')) window.scrollTo(0, 0);
+    if (before !== view + (colId || '') + (profilVu || '')) window.scrollTo(0, 0);
     smooth(render);
   }
   window.addEventListener('hashchange', route);
@@ -3505,7 +3508,9 @@
   function ouvrirCapsule() {
     if (!capsulesDispo()) return;
     if (libreDispo()) col.libre = Date.now(); else col.bonus--;
-    const c = tirer(), res = gagnerCarte(c);
+    const c = tirer();
+    if (!c || !c.id) return;
+    const res = gagnerCarte(c);
     col.ouvertes = (col.ouvertes || 0) + 1;
     saveCol();
     cinematique(c, res);
@@ -3713,6 +3718,275 @@
     const vit = col.vitrine.map(id => CARTE[id]).filter(Boolean);
     if (!vit.length) return '';
     return `<section class="pf-vitrine"><h2 class="tro-t">Vitrine <a href="#cartes">Voir l’album</a></h2><div class="cc-vitrine">${vit.map(c => carteHTML(c, { tilt: true, btn: true })).join('')}</div></section>`;
+  }
+
+  /* =====================================================================
+     Compte : sauvegarde en ligne (Supabase), profil public, amis.
+     Sans configuration (config.js vide), seule la sauvegarde dans un fichier est proposée.
+     ===================================================================== */
+  const CFG = window.GAMEAURA_CONFIG || {};
+  const sb = CFG.supabaseUrl && CFG.supabaseKey && window.supabase ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey) : null;
+  const CLES_SYNC = [KEY, PKEY, 'gameaura.cartes'];
+  const MAJ_KEY = 'gameaura.maj', PUB_KEY = 'gameaura.public';
+  let session = null, syncTimer = null, syncEtat = '', enPull = false;
+  const lsPut = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* quota */ } };
+
+  // Toute modification de tes données déclenche une sauvegarde en ligne quelques secondes plus tard
+  const setItemNatif = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k, v) {
+    setItemNatif.call(this, k, v);
+    if (this === window.localStorage && CLES_SYNC.includes(k) && !enPull) {
+      setItemNatif.call(this, MAJ_KEY, String(Date.now()));
+      if (session) { clearTimeout(syncTimer); syncTimer = setTimeout(pousser, 4000); }
+    }
+  };
+
+  const paquet = () => ({ v: 1, maj: +(lsGet(MAJ_KEY) || 0), donnees: Object.fromEntries(CLES_SYNC.map(k => [k, lsGet(k)])) });
+  function appliquerPaquet(p) {
+    enPull = true;
+    CLES_SYNC.forEach(k => { if (p.donnees && p.donnees[k] != null) lsPut(k, p.donnees[k]); });
+    lsPut(MAJ_KEY, String(p.maj || Date.now()));
+    enPull = false;
+  }
+
+  /* ---------- Sauvegarde dans un fichier (marche partout, même sans compte) ---------- */
+  function exporterFichier() {
+    const blob = new Blob([JSON.stringify(paquet(), null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `gameaura-${(profil && profil.pseudo) || 'sauvegarde'}-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast('Sauvegarde téléchargée.');
+  }
+  function importerFichier(file) {
+    const r = new FileReader();
+    r.onload = () => {
+      let p = null;
+      try { p = JSON.parse(r.result); } catch (e) { /* illisible */ }
+      if (!p || !p.donnees || !p.donnees[KEY]) return toast('Ce fichier n’est pas une sauvegarde GameAURA.');
+      ask({ titre: 'Remplacer tes données ?', texte: 'Les jeux, le profil et les cartes de cet appareil seront remplacés par ceux du fichier.', ok: 'Remplacer', danger: true }).then(ok => {
+        if (!ok) return;
+        appliquerPaquet(p); location.reload();
+      });
+    };
+    r.readAsText(file);
+  }
+
+  /* ---------- En ligne ---------- */
+  async function pousser() {
+    if (!sb || !session) return;
+    syncEtat = 'envoi'; peindreSync();
+    const p = paquet();
+    const { error } = await sb.from('sauvegardes').upsert({ id: session.user.id, donnees: p, maj: new Date(p.maj || Date.now()).toISOString() });
+    if (!error && lsGet(PUB_KEY) === '1') await publierProfil();
+    syncEtat = error ? 'erreur' : 'ok';
+    if (!error) lsPut('gameaura.sync', String(Date.now()));
+    peindreSync();
+  }
+  async function tirerCompte(demander) {
+    if (!sb || !session) return;
+    const { data, error } = await sb.from('sauvegardes').select('donnees').eq('id', session.user.id).maybeSingle();
+    if (error) { syncEtat = 'erreur'; peindreSync(); return; }
+    const distant = data && data.donnees, local = paquet();
+    const localVide = !db.games.length;
+    if (!distant) return pousser();                       // premier appareil : on envoie
+    if ((distant.maj || 0) <= (local.maj || 0) && !localVide) return pousser();
+    if (localVide || !demander) { appliquerPaquet(distant); location.reload(); return; }
+    const ok = await ask({ titre: 'Une sauvegarde plus récente existe', texte: 'Ton compte contient des données plus récentes que cet appareil. Les récupérer ici ?', ok: 'Récupérer' });
+    if (ok) { appliquerPaquet(distant); location.reload(); } else pousser();
+  }
+
+  /* ---------- Profil public ---------- */
+  const handleOk = h => /^[a-z0-9_]{3,20}$/.test(h);
+  function carteProfil() {
+    const played = db.games.filter(g => g.statut === 'joue');
+    const mini = g => ({ t: g.titre, c: g.cover || '', n: g.note || null, a: g.ajout || 0, k: g.console || '' });
+    const av = profil && profil.avatar && profil.avatar.length < 150000 ? profil.avatar : '';
+    return {
+      pseudo: (profil && profil.pseudo) || '', avatar: av, cadre: (profil && profil.cadre) || '',
+      niveau: levelOf(pointsOf((profil && profil.trophees) || {})),
+      top: db.top.map(byId).filter(Boolean).map(mini),
+      recents: [...played].sort((a, b) => (b.ajout || 0) - (a.ajout || 0)).slice(0, 12).map(mini),
+      joues: played.map(g => norm(g.titre)),
+      notes: Object.fromEntries(played.filter(g => g.note).map(g => [norm(g.titre), g.note])),
+      stats: { joues: played.length, aJouer: db.games.filter(g => g.statut === 'a-jouer').length, critiques: played.filter(g => g.critique && g.critique.trim()).length },
+      vitrine: (col.vitrine || []).slice(0, 3)
+    };
+  }
+  async function publierProfil() {
+    if (!sb || !session) return;
+    const handle = lsGet('gameaura.handle');
+    if (!handle) return;
+    await sb.from('profils').upsert({ id: session.user.id, pseudo: handle, carte: carteProfil(), maj: new Date().toISOString() });
+  }
+  // Goûts en commun : jeux joués en commun et notes proches, pondérés par le top
+  function compatibilite(autre) {
+    const mes = new Set(db.games.filter(g => g.statut === 'joue').map(g => norm(g.titre)));
+    const siens = new Set(autre.joues || []);
+    if (!mes.size || !siens.size) return null;
+    const communs = [...mes].filter(x => siens.has(x));
+    const base = communs.length / Math.min(mes.size, siens.size);
+    const mesNotes = Object.fromEntries(db.games.filter(g => g.note).map(g => [norm(g.titre), g.note]));
+    const ecarts = communs.filter(t => mesNotes[t] && (autre.notes || {})[t]).map(t => Math.abs(mesNotes[t] - autre.notes[t]) / 4);
+    const accord = ecarts.length ? 1 - ecarts.reduce((a, b) => a + b, 0) / ecarts.length : .7;
+    const topCommun = (autre.top || []).filter(g => db.top.some(id => byId(id) && norm(byId(id).titre) === norm(g.t))).length;
+    return { pc: Math.round(Math.min(1, base * .6 + accord * .3 + Math.min(topCommun, 3) / 30) * 100), communs: communs.length, topCommun };
+  }
+
+  let profilVu = null;
+  async function renderProfilPublic(v) {
+    const h = profilVu;
+    v.innerHTML = `<section class="page pub"><p class="pf-src">Chargement du profil…</p></section>`;
+    if (!sb) { v.innerHTML = `<section class="page pub"><h1>Profil introuvable</h1><p class="pf-src">Les profils publics demandent la sauvegarde en ligne, pas encore activée sur ce site.</p></section>`; return; }
+    const { data } = await sb.from('profils').select('id,pseudo,carte').eq('pseudo', h).maybeSingle();
+    if (view !== 'u' || profilVu !== h) return;
+    if (!data) { v.innerHTML = `<section class="page pub"><h1>Profil introuvable</h1><p class="pf-src">Personne ne s’appelle « ${esc(h)} » sur GameAURA.</p></section>`; return; }
+    const c = data.carte || {}, moi = session && session.user.id === data.id;
+    if (c.prive && !moi) { v.innerHTML = `<section class="page pub"><h1>Profil privé</h1><p class="pf-src">@${esc(data.pseudo)} n’a pas rendu son profil visible.</p></section>`; return; }
+    const cp = moi ? null : compatibilite(c);
+    let suivi = false;
+    if (session && !moi) { const r = await sb.from('abonnements').select('suivi').eq('suiveur', session.user.id).eq('suivi', data.id).maybeSingle(); suivi = !!r.data; }
+    const jaq = g => `<li><div class="cover"><div class="cover-empty">${esc(g.t)}</div>${g.c ? `<img src="${esc(g.c)}" alt="" loading="lazy">` : ''}</div><b>${esc(g.t)}</b>${g.n ? `<small>${'★'.repeat(Math.round(g.n))}</small>` : ''}</li>`;
+    v.innerHTML = `<section class="page pub">
+      <header class="pub-head">
+        <span class="avatar pub-av"></span>
+        <div><h1>${esc(c.pseudo || data.pseudo)}</h1><p>@${esc(data.pseudo)} · niveau ${c.niveau || 1} · ${c.stats ? c.stats.joues : 0} jeux joués</p></div>
+        <div class="pub-acts">
+          ${moi ? '<a class="btn btn-ghost" href="#compte">Gérer mon compte</a>' : session ? `<button type="button" class="btn ${suivi ? 'btn-ghost' : 'btn-main'}" data-suivre="${data.id}" data-etat="${suivi ? 1 : 0}">${suivi ? 'Suivi' : 'Suivre'}</button>` : '<a class="btn btn-main" href="#compte">Se connecter pour suivre</a>'}
+          <button type="button" class="btn btn-ghost" data-copier-lien>Copier le lien</button>
+        </div>
+      </header>
+      ${cp ? `<div class="pub-compat" style="--pc:${cp.pc}"><b>${cp.pc} %</b><div><strong>de goûts en commun</strong><span>${cp.communs} jeu${cp.communs > 1 ? 'x' : ''} joué${cp.communs > 1 ? 's' : ''} en commun${cp.topCommun ? `, dont ${cp.topCommun} dans vos deux tops` : ''}</span></div></div>` : ''}
+      ${(c.vitrine || []).length ? `<h2 class="tro-t">Vitrine</h2><div class="cc-vitrine">${c.vitrine.map(id => CARTE[id]).filter(Boolean).map(k => carteHTML(k, { tilt: true, sansNb: true })).join('')}</div>` : ''}
+      <h2 class="tro-t">Top 10</h2>
+      ${(c.top || []).length ? `<ol class="pub-grid pub-top">${c.top.map(jaq).join('')}</ol>` : '<p class="pf-src">Pas encore de top.</p>'}
+      <h2 class="tro-t">Derniers jeux joués</h2>
+      ${(c.recents || []).length ? `<ul class="pub-grid">${c.recents.map(jaq).join('')}</ul>` : '<p class="pf-src">Rien pour l’instant.</p>'}
+    </section>`;
+    paintAvatar(v.querySelector('.pub-av'), { pseudo: c.pseudo, avatar: c.avatar, cadre: c.cadre });
+    document.title = `${c.pseudo || data.pseudo} · GameAURA`;
+  }
+
+  /* ---------- Amis : fil des derniers jeux des gens suivis ---------- */
+  async function renderAmis(v) {
+    if (!sb || !session) {
+      v.innerHTML = `<section class="page amis"><header class="page-head"><div><h1>Amis</h1><p>Suis tes amis, vois ce qu’ils jouent et compare vos goûts.</p></div></header>
+        <div class="cc-box amis-vide"><b>${sb ? 'Connecte-toi pour suivre tes amis' : 'Bientôt disponible'}</b><span>${sb ? 'Ton compte garde aussi tes jeux à l’abri si tu changes d’appareil.' : 'Les amis demandent la sauvegarde en ligne, pas encore activée sur ce site.'}</span>${sb ? '<a class="btn btn-main" href="#compte">Se connecter</a>' : ''}</div></section>`;
+      return;
+    }
+    v.innerHTML = `<section class="page amis"><header class="page-head"><div><h1>Amis</h1><p>Ce que jouent les gens que tu suis.</p></div></header>
+      <form class="amis-cherche" data-amis-cherche autocomplete="off"><input name="h" placeholder="Pseudo d’un ami (ex. yu_42)" spellcheck="false" aria-label="Pseudo d’un ami"><button class="btn btn-main" type="submit">Voir son profil</button></form>
+      <div id="amis-fil"><p class="pf-src">Chargement…</p></div></section>`;
+    const { data: ab } = await sb.from('abonnements').select('suivi').eq('suiveur', session.user.id);
+    const ids = (ab || []).map(x => x.suivi);
+    const fil = $('#amis-fil');
+    if (!fil || view !== 'amis') return;
+    if (!ids.length) { fil.innerHTML = '<p class="pf-src">Tu ne suis personne pour l’instant. Cherche le pseudo d’un ami, ou envoie-lui le lien de ton profil.</p>'; return; }
+    const { data: ps } = await sb.from('profils').select('id,pseudo,carte').in('id', ids);
+    const items = (ps || []).flatMap(p => (p.carte.recents || []).map(g => ({ ...g, h: p.pseudo, nom: p.carte.pseudo || p.pseudo }))).sort((a, b) => b.a - a.a).slice(0, 40);
+    fil.innerHTML = `<div class="amis-liste">${(ps || []).map(p => `<a class="amis-chip" href="#u/${esc(p.pseudo)}">${esc(p.carte.pseudo || p.pseudo)}<small>@${esc(p.pseudo)}</small></a>`).join('')}</div>
+      <ul class="amis-fil">${items.map(g => `<li><a href="#u/${esc(g.h)}">${esc(g.nom)}</a> a joué à <b>${esc(g.t)}</b>${g.n ? ` <span class="amis-note">${'★'.repeat(Math.round(g.n))}</span>` : ''}<small>${g.a ? new Date(g.a).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''}</small></li>`).join('')}</ul>`;
+  }
+
+  /* ---------- Page Compte ---------- */
+  function peindreSync() {
+    const el = $('#sync-etat');
+    if (!el) return;
+    const t = +(lsGet('gameaura.sync') || 0);
+    el.textContent = syncEtat === 'envoi' ? 'Sauvegarde en cours…' : syncEtat === 'erreur' ? 'La sauvegarde a échoué. Vérifie ta connexion.' : t ? `Sauvegardé ${new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : '';
+  }
+  function renderCompte(v) {
+    const handle = lsGet('gameaura.handle') || '', pub = lsGet(PUB_KEY) === '1';
+    const fichier = `<div class="cc-box"><h2 class="cc-h">Sauvegarde dans un fichier</h2><p class="cc-note">Télécharge tes jeux, ton profil et tes cartes dans un fichier, pour les garder ou les remettre sur un autre appareil.</p>
+      <div class="cine-btns"><button type="button" class="btn btn-main" data-export>Télécharger ma sauvegarde</button><label class="btn btn-ghost compte-import">Remettre une sauvegarde<input type="file" accept="application/json,.json" data-import hidden></label></div></div>`;
+    if (!sb) {
+      v.innerHTML = `<section class="page compte"><header class="page-head"><div><h1>Compte</h1><p>Tes données sont enregistrées sur cet appareil seulement.</p></div></header>${fichier}
+        <div class="cc-box"><h2 class="cc-h">Sauvegarde en ligne</h2><p class="cc-note">Pas encore activée sur ce site.</p></div></section>`;
+      return;
+    }
+    if (!session) {
+      v.innerHTML = `<section class="page compte"><header class="page-head"><div><h1>Compte</h1><p>Crée un compte pour ne jamais perdre tes jeux, les retrouver sur tous tes appareils et suivre tes amis.</p></div></header>
+        <form class="cc-box compte-form" data-auth autocomplete="on">
+          <label class="field"><span>Email</span><input name="email" type="email" required autocomplete="email"></label>
+          <label class="field"><span>Mot de passe</span><input name="mdp" type="password" required minlength="8" autocomplete="current-password"></label>
+          <p class="cnx-err" hidden></p>
+          <div class="cine-btns"><button class="btn btn-main" type="submit" data-mode="connexion">Se connecter</button><button class="btn btn-ghost" type="submit" data-mode="inscription">Créer un compte</button></div>
+          <p class="cc-note">Ton mot de passe est géré par Supabase, le service de sauvegarde. GameAURA ne le voit jamais.</p>
+        </form>${fichier}</section>`;
+      return;
+    }
+    v.innerHTML = `<section class="page compte"><header class="page-head"><div><h1>Compte</h1><p>Connecté avec ${esc(session.user.email || '')}.</p></div></header>
+      <div class="cc-box"><h2 class="cc-h">Sauvegarde en ligne</h2><p class="cc-note">Chaque changement est sauvegardé tout seul quelques secondes après.</p><p class="compte-sync" id="sync-etat"></p>
+        <div class="cine-btns"><button type="button" class="btn btn-main" data-sync>Sauvegarder maintenant</button><button type="button" class="btn btn-ghost" data-deco>Se déconnecter</button></div></div>
+      <form class="cc-box compte-form" data-public autocomplete="off"><h2 class="cc-h">Profil public</h2>
+        <p class="cc-note">Ton top 10, tes derniers jeux et ta vitrine, visibles par ceux qui ont ton lien. Tes critiques et ton journal restent privés.</p>
+        <label class="field"><span>Ton pseudo public (3 à 20 lettres minuscules, chiffres ou _)</span><input name="h" value="${esc(handle)}" pattern="[a-z0-9_]{3,20}" required spellcheck="false"></label>
+        <label class="compte-check"><input type="checkbox" name="pub" ${pub ? 'checked' : ''}> Rendre mon profil visible</label>
+        <p class="cnx-err" hidden></p>
+        <div class="cine-btns"><button class="btn btn-main" type="submit">Enregistrer</button>${handle && pub ? `<a class="btn btn-ghost" href="#u/${esc(handle)}">Voir mon profil</a><button type="button" class="btn btn-ghost" data-copier-lien="${esc(handle)}">Copier mon lien</button>` : ''}</div>
+      </form>${fichier}</section>`;
+    peindreSync();
+  }
+
+  document.addEventListener('click', async e => {
+    if (e.target.closest('[data-export]')) return exporterFichier();
+    if (e.target.closest('[data-sync]')) return pousser();
+    if (e.target.closest('[data-deco]')) { await sb.auth.signOut(); toast('Déconnecté. Tes données restent sur cet appareil.'); return; }
+    const cl = e.target.closest('[data-copier-lien]');
+    if (cl) {
+      const h = cl.dataset.copierLien || profilVu;
+      const url = location.href.split('#')[0] + '#u/' + h;
+      try { await navigator.clipboard.writeText(url); toast('Lien copié.'); } catch (err) { ask({ titre: 'Ton lien', texte: 'Copie-le et envoie-le à tes amis.', valeur: url, copie: true }); }
+      return;
+    }
+    const s = e.target.closest('[data-suivre]');
+    if (s && session) {
+      s.disabled = true;
+      const id = s.dataset.suivre, on = s.dataset.etat === '1';
+      const r = on ? await sb.from('abonnements').delete().eq('suiveur', session.user.id).eq('suivi', id)
+        : await sb.from('abonnements').insert({ suiveur: session.user.id, suivi: id });
+      s.disabled = false;
+      if (r.error) return toast('Impossible pour l’instant. Réessaie.');
+      s.dataset.etat = on ? '0' : '1'; s.textContent = on ? 'Suivre' : 'Suivi';
+      s.classList.toggle('btn-main', on); s.classList.toggle('btn-ghost', !on);
+      play(on ? 'tick' : 'yes');
+    }
+  });
+  document.addEventListener('change', e => { const f = e.target.closest('[data-import]'); if (f && f.files[0]) importerFichier(f.files[0]); });
+  document.addEventListener('submit', async e => {
+    const auth = e.target.closest('[data-auth]'), pubF = e.target.closest('[data-public]'), cherche = e.target.closest('[data-amis-cherche]');
+    if (!auth && !pubF && !cherche) return;
+    e.preventDefault();
+    if (cherche) { const h = cherche.elements.h.value.trim().toLowerCase().replace(/^@/, ''); if (h) location.hash = '#u/' + h; return; }
+    const err = e.target.querySelector('.cnx-err');
+    const montrer = m => { err.hidden = !m; err.textContent = m || ''; if (m) play('no'); };
+    if (auth) {
+      const mode = (e.submitter && e.submitter.dataset.mode) || 'connexion';
+      const email = auth.elements.email.value.trim(), password = auth.elements.mdp.value;
+      const r = mode === 'inscription' ? await sb.auth.signUp({ email, password }) : await sb.auth.signInWithPassword({ email, password });
+      if (r.error) return montrer(/Invalid login/i.test(r.error.message) ? 'Email ou mot de passe incorrect.' : /registered/i.test(r.error.message) ? 'Un compte existe déjà avec cet email. Connecte-toi.' : /Password/i.test(r.error.message) ? 'Le mot de passe doit faire au moins 8 caractères.' : r.error.message);
+      if (mode === 'inscription' && !r.data.session) return montrer('Compte créé. Ouvre l’email de confirmation, puis connecte-toi.');
+      montrer(''); play('yes');
+      return;
+    }
+    const h = pubF.elements.h.value.trim().toLowerCase(), pub = pubF.elements.pub.checked;
+    if (!handleOk(h)) return montrer('Le pseudo doit faire 3 à 20 caractères : lettres minuscules, chiffres ou _.');
+    const r = await sb.from('profils').upsert({ id: session.user.id, pseudo: h, carte: pub ? carteProfil() : { pseudo: (profil && profil.pseudo) || '', prive: true }, maj: new Date().toISOString() });
+    if (r.error) return montrer(/duplicate|unique/i.test(r.error.message) ? 'Ce pseudo est déjà pris. Essaie-en un autre.' : 'Impossible d’enregistrer pour l’instant.');
+    lsPut('gameaura.handle', h); lsPut(PUB_KEY, pub ? '1' : '0');
+    play('yes'); toast(pub ? 'Profil public enregistré.' : 'Profil privé.');
+    render();
+  });
+
+  if (sb) {
+    sb.auth.onAuthStateChange((evt, s) => {
+      const avant = session;
+      session = s;
+      document.documentElement.classList.toggle('connecte', !!s);
+      if (s && !avant) tirerCompte(evt === 'SIGNED_IN');
+      if (['compte', 'amis', 'u'].includes(view)) render();
+    });
   }
 
   /* =====================================================================
@@ -4330,7 +4604,15 @@
     }
   }
 
+  // Changer de langue : français ou anglais
+  document.querySelectorAll('[data-lang-switch]').forEach(b => {
+    const lbl = b.querySelector('span') || b;
+    lbl.textContent = window.GA_LANG === 'en' ? 'Français' : 'English';
+    b.addEventListener('click', () => window.GA_setLang && window.GA_setLang(window.GA_LANG === 'en' ? 'fr' : 'en'));
+  });
   if (profil) { applyTheme(profil.theme); applyFond(); if (!profil.trophees) checkTrophies(); }
+  // Appli installable et utilisable hors ligne (ignoré là où le navigateur l'interdit)
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
   fillProfil();
   route();
   intro(() => { if (!profil) openOnboarding(); });

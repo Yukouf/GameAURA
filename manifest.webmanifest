@@ -1,0 +1,16 @@
+{
+  "name": "GameAURA",
+  "short_name": "GameAURA",
+  "description": "Ton carnet de jeux vidéo : top 10, Découvrir, trophées et cartes à collectionner.",
+  "lang": "fr",
+  "start_url": "./#top",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0b0a",
+  "theme_color": "#0b0b0a",
+  "icons": [
+    { "src": "img/app/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/app/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/app/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
