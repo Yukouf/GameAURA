@@ -3964,7 +3964,7 @@
     if (auth) {
       const mode = (e.submitter && e.submitter.dataset.mode) || 'connexion';
       const email = auth.elements.email.value.trim(), password = auth.elements.mdp.value;
-      const r = mode === 'inscription' ? await sb.auth.signUp({ email, password }) : await sb.auth.signInWithPassword({ email, password });
+      const r = mode === 'inscription' ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.href.split('#')[0] + '#compte' } }) : await sb.auth.signInWithPassword({ email, password });
       if (r.error) return montrer(/Invalid login/i.test(r.error.message) ? 'Email ou mot de passe incorrect.' : /registered/i.test(r.error.message) ? 'Un compte existe déjà avec cet email. Connecte-toi.' : /Password/i.test(r.error.message) ? 'Le mot de passe doit faire au moins 8 caractères.' : r.error.message);
       if (mode === 'inscription' && !r.data.session) return montrer('Compte créé. Ouvre l’email de confirmation, puis connecte-toi.');
       montrer(''); play('yes');
